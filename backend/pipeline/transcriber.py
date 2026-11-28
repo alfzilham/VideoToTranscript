@@ -28,14 +28,15 @@ def get_model(name: str):
 
 
 def transcribe(
-    media: Path, model_name: str, on_progress: Callable[[int], None]
+    media: Path, model_name: str, on_progress: Callable[[int], None], language: str | None = None
 ) -> list[dict[str, object]]:
     """Consume the lazy Whisper segments and report time-based approximate progress."""
     if model_name not in {"small", "medium"}:
         raise TranscriptionFailure("Model Whisper tidak didukung.")
     try:
         model = get_model(model_name)
-        segments, info = model.transcribe(str(media), beam_size=5)
+        # Keep transcription in the source language; never translate to English.
+        segments, info = model.transcribe(str(media), beam_size=5, language=language, task="transcribe")
         duration = float(info.duration or 0)
         result: list[dict[str, object]] = []
         for segment in segments:
