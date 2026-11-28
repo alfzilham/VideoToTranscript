@@ -50,6 +50,7 @@ app.include_router(downloader_router)
 class UrlRequest(BaseModel):
     url: str = Field(min_length=1, max_length=2048)
     model: str = "small"
+    language: str | None = None
 
 
 def validate_youtube_url(url: str) -> bool:
@@ -74,11 +75,22 @@ def validate_model(model: str) -> None:
         raise HTTPException(status_code=422, detail="Model harus 'small' atau 'medium'.")
 
 
-def start_worker(job_id: str, workdir: Path, source: Path | None, url: str | None, model: str, title: str) -> None:
+def normalize_language(language: str | None) -> str | None:
+    """Validate Whisper language codes; None/auto preserves legacy detection."""
+    if language is None or language.strip().lower() in {"", "auto"}:
+        return None
+    code = language.strip().lower()
+    from faster_whisper.tokenizer import _LANGUAGE_CODES
+    if code not in _LANGUAGE_CODES:
+        raise HTTPException(status_code=422, detail="Kode bahasa tidak didukung oleh Whisper.")
+    return code
+
+
+def start_worker(job_id: str, workdir: Path, source: Path | None, url: str | None, model: str, title: str, language: str | None = None) -> None:
     try:
         store.enqueue(job_id, {
             "workdir": str(workdir), "source": str(source) if source else None,
-            "url": url, "model": model, "title": title,
+            "url": url, "model": model, "title": title, "language": language,
         })
     except Exception as exc:
         shutil.rmtree(workdir, ignore_errors=True)
@@ -88,7 +100,7 @@ def start_worker(job_id: str, workdir: Path, source: Path | None, url: str | Non
 
 def run_job(
     job_id: str, workdir: Path, source: Path | None, url: str | None, model: str, title: str,
-    cancel_event=None,
+    cancel_event=None, language: str | None = None,
 ) -> None:
     """Execute one FIFO job; terminal state and output survive backend restarts."""
     def check_cancelled() -> None:
@@ -119,7 +131,7 @@ def run_job(
             audio = source
         check_cancelled()
         store.update(job_id, status="transcribing", progress=55, stage="transcribing")
-        segments = transcribe(audio, model, lambda progress: report(progress, "transcribing"))
+        segments = transcribe(audio, model, lambda progress: report(progress, "transcribing"), language=language)
         check_cancelled()
         # Preserve both timestamps as the transcriber returns dict records.
         class _Part:
@@ -143,7 +155,8 @@ def run_job(
 def _execute_queued_job(job_id: str, payload: dict, cancel_event) -> None:
     run_job(
         job_id, Path(payload["workdir"]), Path(payload["source"]) if payload.get("source") else None,
-        payload.get("url"), payload["model"], payload["title"], cancel_event,
+        payload.get("url"), payload["model"], payload["title"], cancel_event=cancel_event,
+        language=payload.get("language"),
     )
 
 
@@ -153,6 +166,7 @@ store.configure(_execute_queued_job)
 @app.post("/api/process/url", status_code=202)
 def process_url(request: UrlRequest) -> dict[str, str]:
     validate_model(request.model)
+    language = normalize_language(request.language)
     if not validate_youtube_url(request.url):
         raise HTTPException(status_code=422, detail="URL tidak valid. Gunakan URL youtube.com atau youtu.be.")
     job = store.create("downloading", preparing=True)
@@ -161,13 +175,14 @@ def process_url(request: UrlRequest) -> dict[str, str]:
     except Exception as exc:
         store.update(job.id, status="error", error_message=str(exc))
         raise HTTPException(status_code=500, detail="Gagal menyiapkan folder sementara.") from exc
-    start_worker(job.id, workdir, None, request.url.strip(), request.model, "youtube-video")
+    start_worker(job.id, workdir, None, request.url.strip(), request.model, "youtube-video", language)
     return {"job_id": job.id}
 
 
 @app.post("/api/process/upload", status_code=202)
-async def process_upload(file: UploadFile = File(...), model: str = Form("small")) -> dict[str, str]:
+async def process_upload(file: UploadFile = File(...), model: str = Form("small"), language: str | None = Form(None)) -> dict[str, str]:
     validate_model(model)
+    language = normalize_language(language)
     original_name = Path((file.filename or "").replace("\\", "/")).name
     suffix = Path(original_name).suffix.lower()
     if suffix not in ALLOWED_EXTENSIONS:
@@ -189,7 +204,7 @@ async def process_upload(file: UploadFile = File(...), model: str = Form("small"
                 await asyncio.to_thread(output.write, chunk)
         if size == 0:
             raise HTTPException(status_code=400, detail="File upload kosong.")
-        start_worker(job.id, workdir, source, None, model, original_name)
+        start_worker(job.id, workdir, source, None, model, original_name, language)
         return {"job_id": job.id}
     except Exception as exc:
         if workdir is not None:
@@ -239,6 +254,12 @@ def get_worker_status() -> dict:
     return {"transcription": store.worker_status(), "download": download_manager.worker_status()}
 
 
+@app.get("/api/transcription/languages")
+def get_transcription_languages() -> dict[str, list[str]]:
+    from faster_whisper.tokenizer import _LANGUAGE_CODES
+    return {"languages": list(_LANGUAGE_CODES)}
+
+
 @app.post("/api/jobs/{job_id}/cancel", status_code=202)
 def cancel_job(job_id: str) -> dict:
     job = store.get(job_id)
@@ -266,6 +287,7 @@ def get_result(job_id: str) -> dict[str, str]:
 def transcribe_download(download_id: str, request: TranscribeRequest) -> dict[str, str]:
     """Transcribe a persistent downloader result without moving or deleting it."""
     validate_model(request.model)
+    language = normalize_language(request.language)
     manifest = download_storage.read_manifest(download_id)
     if manifest is None:
         raise HTTPException(status_code=404, detail="Video hasil unduhan tidak ditemukan.")
@@ -275,7 +297,7 @@ def transcribe_download(download_id: str, request: TranscribeRequest) -> dict[st
     job = store.create("extracting", preparing=True)
     try:
         workdir = Path(tempfile.mkdtemp(prefix="vtt-transcribe-"))
-        start_worker(job.id, workdir, source, None, request.model, manifest["filename"])
+        start_worker(job.id, workdir, source, None, request.model, manifest["filename"], language)
     except Exception as exc:
         store.update(job.id, status="error", error_message=str(exc))
         raise HTTPException(status_code=500, detail="Gagal memulai transkripsi dari video hasil unduhan.") from exc
