@@ -9,8 +9,8 @@ import { API_URL, checkedResponse } from "@/lib/api";
 import type { Model, StatusResponse, TranscriptResponse } from "@/lib/api";
 
 type InputPayload =
-  | { mode: "url"; url: string; model: Model }
-  | { mode: "upload"; file: File; model: Model };
+  | { mode: "url"; url: string; model: Model; language: string | null }
+  | { mode: "upload"; file: File; model: Model; language: string | null };
 
 export default function Home() {
   const [jobId, setJobId] = useState<string | null>(null);
@@ -42,12 +42,13 @@ export default function Home() {
         response = await fetch(`${API_URL}/api/process/url`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: input.url, model: input.model }),
+          body: JSON.stringify({ url: input.url, model: input.model, language: input.language }),
         });
       } else {
         const formData = new FormData();
         formData.append("file", input.file);
         formData.append("model", input.model);
+        if (input.language) formData.append("language", input.language);
         response = await fetch(`${API_URL}/api/process/upload`, { method: "POST", body: formData });
       }
       const data = await checkedResponse<{ job_id: string }>(response);
