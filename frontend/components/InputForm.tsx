@@ -1,15 +1,15 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, DragEvent, FormEvent, KeyboardEvent } from "react";
-import { ALLOWED_EXTENSIONS, getFileError, isYoutubeUrl } from "@/lib/api";
+import { ALLOWED_EXTENSIONS, API_URL, checkedResponse, getFileError, isYoutubeUrl, languageLabel } from "@/lib/api";
 import type { Model } from "@/lib/api";
 
 type InputMode = "url" | "upload";
 
 interface InputFormProps {
   busy: boolean;
-  onSubmit: (input: { mode: "url"; url: string; model: Model } | { mode: "upload"; file: File; model: Model }) => void;
+  onSubmit: (input: { mode: "url"; url: string; model: Model; language: string | null } | { mode: "upload"; file: File; model: Model; language: string | null }) => void;
 }
 
 export default function InputForm({ busy, onSubmit }: InputFormProps) {
@@ -17,11 +17,20 @@ export default function InputForm({ busy, onSubmit }: InputFormProps) {
   const [url, setUrl] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [model, setModel] = useState<Model>("small");
+  const [language, setLanguage] = useState("auto");
+  const [languages, setLanguages] = useState<string[]>(["en"]);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const tabUrl = useRef<HTMLButtonElement>(null);
   const tabUpload = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    void fetch(`${API_URL}/api/transcription/languages`)
+      .then((response) => checkedResponse<{ languages: string[] }>(response))
+      .then((data) => setLanguages(data.languages))
+      .catch(() => undefined);
+  }, []);
 
   function switchMode(next: InputMode) {
     if (busy) return;
@@ -66,7 +75,7 @@ export default function InputForm({ busy, onSubmit }: InputFormProps) {
         setError("URL tidak valid. Gunakan tautan youtube.com atau youtu.be.");
         return;
       }
-      onSubmit({ mode: "url", url: url.trim(), model });
+      onSubmit({ mode: "url", url: url.trim(), model, language: language === "auto" ? null : language });
     } else {
       if (!file) {
         setError("Pilih file video atau audio terlebih dahulu.");
@@ -77,7 +86,7 @@ export default function InputForm({ busy, onSubmit }: InputFormProps) {
         setError(problem);
         return;
       }
-      onSubmit({ mode: "upload", file, model });
+      onSubmit({ mode: "upload", file, model, language: language === "auto" ? null : language });
     }
   }
 
@@ -147,6 +156,13 @@ export default function InputForm({ busy, onSubmit }: InputFormProps) {
           >
             <option value="small">small (lebih cepat)</option>
             <option value="medium">medium (lebih akurat, lebih lambat)</option>
+          </select>
+        </div>
+        <div className="field model-field">
+          <label htmlFor="transcription-language">Bahasa transkripsi</label>
+          <select id="transcription-language" value={language} disabled={busy} onChange={(event) => setLanguage(event.target.value)}>
+            <option value="auto">Auto Detect (default)</option>
+            {languages.map((code) => <option key={code} value={code}>{languageLabel(code)}</option>)}
           </select>
         </div>
         {error && <p id="input-error" role="alert" className="error-text">[!] {error}</p>}
