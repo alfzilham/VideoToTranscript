@@ -112,3 +112,34 @@ Owner-approved release scope treats Twitch as optional. Production readiness is 
 - Whop official AI/MCP guide: <https://docs.whop.com/developer/guides/ai_and_mcp.md>
 - Twitch official Device Code Grant: <https://dev.twitch.tv/docs/authentication/getting-tokens-oauth/>
 - Twitch official Clips Download API and scopes: <https://dev.twitch.tv/docs/api/reference/clips>
+# Language accuracy fix — 28 Nov 2026
+
+## Evidence and root cause
+
+TimChao's approved existing source `fresh-youtube-download/source.mkv` was reused; SHA-256 `d9872139421bf938ac4dec5ce4055be99709a848251b963adc9b61315ca970d3`; no video/audio was downloaded again. The UAT report is `D:\2026\Workspace\ClipAgent\TimChao\runs\uat-vtt-integration-20261127\uat_report.md`. Its two completed small-model transcripts were predominantly Tamil/mixed script. In local Faster Whisper 1.2.1 benchmarks from this existing source, automatic detection selected `ta` at probability `0.9702` in 00:00–00:25 and `0.9073` in the 00:01:00–00:01:25 roleplay segment. The transcriber had omitted `language`; Faster Whisper detects from the initial audio window and uses that language for decoding. This explains the incorrect script choice.
+
+On the same 25-second audio snippet, small + Auto emitted Tamil; small + explicit `en` emitted English. On the same roleplay snippet, small + Auto emitted Tamil; small + `en` emitted English, though repetitive/rough phrasing remained. Medium + `en` produced a more contextually coherent roleplay result (“I will act as a contractor. I will be a salesman. We will play a role. After that, I will explain what I did…”) than small + `en` (“I will be a businessman… I will do a roleplay…”). This is a qualitative model comparison, not a word-error-rate score.
+
+## Targeted validation
+
+| Check | Result | Evidence |
+|---|---|---|
+| Root cause confirmed | PASS | Auto language `ta` with probabilities above 0.90 on two distinct English-source snippets |
+| Explicit language behavior | PASS | Existing source snippet changed from Tamil script to English with `language="en"` |
+| Model comparison | PASS (qualitative) | Same 25-second roleplay segment decoded by small/en and medium/en; medium is more contextually coherent and less repetitive. Measured CPU invocation time: 11.78s for small and 14.29s for medium. |
+| API regression | PASS | `pytest backend/tests/test_transcription_language.py backend/tests/test_backend.py -q`: 12 passed in 38.55s |
+| API coverage | PASS | Legacy Auto default, URL, upload, Send to Transcript, language catalog, invalid-code rejection, and `task="transcribe"` are covered |
+| Medium explicit-en runtime UAT | PASS | Existing local 25-second roleplay WAV was submitted through the UI with model `medium`, language `en`; job `fc63ca4e-144a-4649-8e47-f1a1affa90ac` completed 100%. Output remained English, coherent enough to identify the sales-roleplay topic, and timestamps stayed within the 25-second clip. No source was downloaded again. |
+| Small/medium content and repetition | PASS (qualitative comparison) | In the 00:05:00–00:05:15 local segment, small repeated “Yes” through timestamps beyond the 15-second audio; medium produced a coherent decision/price discussion and stayed within the clip duration. Small remains usable as a fast draft, but medium is preferred for this English clip-discovery case. |
+| Timestamp consistency | PASS for medium UAT / FAIL for one small excerpt | The runtime medium result had segment starts 00:00, 00:06, 00:09, 00:13, 00:18, and 00:23 on a 25-second excerpt. Small on the 15-second discussion excerpt emitted segments through 00:29. |
+| Independent word-level accuracy | NOT VERIFIED | No manual transcript comparison was performed. The deployment assessment is based on language selection, contextual coherence, repetition, and timing; it does not claim verbatim accuracy. |
+| Desktop Commander/runtime connectivity | PASS | Desktop Commander device Lenovo was online; `/api/worker/status` was reachable and both pipeline workers were available with empty queues before restart. Frontend and backend responded on ports 3000 and 8000 after recovery. |
+| Controlled deployment | PASS | Immediately before restart, both transcription and download queues were empty. Backend was stopped with Ctrl+C in the identified `VTT Backend` terminal tab and relaunched with the existing `$PROFILE` function `vtt-backend`. The fresh process exposed `GET /api/transcription/languages` (100 supported codes) and OpenAPI; both workers remained idle. |
+| Full backend regression | PASS | `backend/.venv/Scripts/python.exe -m pytest backend/tests -q`: 33 passed. |
+| Frontend validation | PASS | `npm run typecheck` and `npm run build` passed. The build replaced `.next` while the dev server was running, so the old Next dev process then returned an internal missing-chunk error. It was stopped from its identified terminal tab and restarted with `vtt-frontend`; `/` and `/downloader` both returned HTTP 200 and exposed their language selectors. |
+
+The medium result is suitable as an approximate clip-discovery aid for the tested roleplay excerpt: its language is consistent, the text follows a recognizable conversational progression, it avoids the small model's repeated filler in the discussion sample, and its timestamps stay inside the input duration. Word-level accuracy is **NOT VERIFIED** and remains a stated limitation, not a release blocker. Auto Detect remains available for unknown or multilingual sources and can still choose the wrong language on this source; select `English (en)` when the source language is known.
+
+## API/UI change
+
+The main transcription form and downloader Send to Transcript form expose Auto Detect plus every code returned by `GET /api/transcription/languages`. URL JSON and Send to Transcript JSON accept optional `language`; upload accepts the corresponding multipart field. Omitted/null/`auto` stays backward-compatible. Backend validates codes and passes the chosen code to Faster Whisper with `task="transcribe"`.
