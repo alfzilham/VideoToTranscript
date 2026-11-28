@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import TopBar from "@/components/TopBar";
-import { API_URL, checkedResponse } from "@/lib/api";
+import { API_URL, checkedResponse, languageLabel } from "@/lib/api";
 import { api, formatBitrate, formatBytes, formatDuration } from "@/lib/downloader-api";
 import type { DownloadFormat, DownloadResult, DownloadStatus, Inspection } from "@/lib/downloader-api";
 
@@ -20,6 +20,8 @@ export default function VideoDownloaderPage() {
   const [result, setResult] = useState<DownloadResult | null>(null);
   const [history, setHistory] = useState<DownloadResult[]>([]);
   const [model, setModel] = useState<"small" | "medium">("small");
+  const [language, setLanguage] = useState("auto");
+  const [languages, setLanguages] = useState<string[]>(["en"]);
   const [busyInspect, setBusyInspect] = useState(false);
   const [startingDownload, setStartingDownload] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,6 +37,12 @@ export default function VideoDownloaderPage() {
     setRestored(true);
     void loadHistory();
   }, [loadHistory]);
+
+  useEffect(() => {
+    void api<{ languages: string[] }>("/api/transcription/languages")
+      .then((data) => setLanguages(data.languages))
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     if (!jobId) return;
@@ -119,7 +127,7 @@ export default function VideoDownloaderPage() {
     setError(null);
     try {
       const accepted = await api<{ job_id: string }>(`/api/downloader/transcribe/${encodeURIComponent(downloadId)}`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model }),
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model, language: language === "auto" ? null : language }),
       });
       window.localStorage.setItem(TRANSCRIPTION_KEY, accepted.job_id);
       router.push("/");
@@ -224,6 +232,7 @@ export default function VideoDownloaderPage() {
 
       <section className="panel transcript-send-panel" aria-label="Pengaturan transkripsi">
         <div className="field"><label htmlFor="transcript-model">Model Whisper untuk Send to Transcript</label><select id="transcript-model" value={model} onChange={(event) => setModel(event.target.value as "small" | "medium")}><option value="small">small</option><option value="medium">medium</option></select></div>
+        <div className="field"><label htmlFor="transcript-language">Bahasa transkripsi</label><select id="transcript-language" value={language} onChange={(event) => setLanguage(event.target.value)}><option value="auto">Auto Detect (default)</option>{languages.map((code) => <option key={code} value={code}>{languageLabel(code)}</option>)}</select></div>
       </section>
       <footer className="footer">Video to Transcript <span aria-hidden="true">·</span> Open Source <span aria-hidden="true">·</span> Localhost</footer>
     </main>
