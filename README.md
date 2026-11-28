@@ -82,7 +82,7 @@ Biarkan terminal backend dan frontend berjalan bersamaan. Tekan `Ctrl+C` pada ma
 ## 4. Cara menggunakan
 
 1. Pilih tab **URL YouTube** dan tempel tautan, atau tab **Upload File** untuk memilih/drag-and-drop file.
-2. Pilih model `small` (default, lebih cepat) atau `medium` (lebih akurat, tetapi lebih lambat).
+2. Pilih model `small` (default, lebih cepat) atau `medium` (lebih lambat; pada benchmark TimChao, teksnya lebih koheren dengan lebih sedikit repetisi), lalu pilih bahasa transkripsi. `Auto Detect` adalah default yang kompatibel dengan pengaturan lama; pilih `English (en)` jika bahasa sumber sudah diketahui. Kode bahasa lain yang tersedia pada Faster Whisper juga dapat dipilih.
 3. Klik **Proses Video**. Lihat status download, ekstraksi audio, lalu transkripsi pada progress bar.
 4. Saat selesai, klik **Copy to Clipboard** atau **Download as .txt**.
 
@@ -118,8 +118,9 @@ Jika batas ukuran backend diubah, **sesuaikan `NEXT_PUBLIC_MAX_UPLOAD_BYTES`** a
 
 | Method | Endpoint | Fungsi |
 |---|---|---|
-| `POST` | `/api/process/url` | JSON `{"url":"https://youtu.be/...","model":"small"}`; mengembalikan `job_id` |
-| `POST` | `/api/process/upload` | Multipart `file` + `model`; mengembalikan `job_id` |
+| `POST` | `/api/process/url` | JSON `{"url":"https://youtu.be/...","model":"small","language":"en"}`; `language` opsional/`null` untuk Auto Detect; mengembalikan `job_id` |
+| `POST` | `/api/process/upload` | Multipart `file` + `model`, bahasa opsional; mengembalikan `job_id` |
+| `GET` | `/api/transcription/languages` | Daftar kode bahasa yang didukung Faster Whisper |
 | `GET` | `/api/status/{job_id}` | `status`, `progress` (0–100), `error_message` |
 | `GET` | `/api/result/{job_id}` | Hasil `transcript` dan `filename_suggestion` saat status `done` |
 | `GET` | `/api/jobs` dan `/api/jobs/{job_id}` | Daftar dan detail job termasuk stage, posisi antrean, dan worker availability |
@@ -147,7 +148,7 @@ Kedua Clipper Agent harus memakai instance VTT lokal yang sama di `http://127.0.
 }
 ```
 
-Kontrak request lama tetap berlaku: `/api/process/url` menerima `{"url":"https://youtu.be/<id>","model":"small"}`, `/api/process/upload` menerima multipart `file` + `model`, dan `/api/downloader/transcribe/{download_id}` menerima `{"model":"small"}`. Setiap route mengembalikan `job_id`; gunakan `/api/status/{job_id}` atau `/api/jobs/{job_id}` untuk stage/status, dan `POST /api/jobs/{job_id}/cancel` untuk pembatalan. Unduhan mengikuti inspect → download → `GET /api/downloader/status/{job_id}`; status antrean umum downloader ada di `GET /api/downloader/queue`. Rincian field dan contoh respons ada di [API contract](docs/VIDEO_DOWNLOADER_API.md). Perilaku runtime terbaru diverifikasi pada 28 Nov 2026; bukti dan batas uji dicatat di [QA record](docs/VIDEO_DOWNLOADER_QA.md).
+Kontrak lama tetap berlaku: tanpa field `language`, transkripsi memakai Auto Detect. Ketiga entry point transkripsi juga menerima kode bahasa opsional, misalnya `en`; upload memakai field multipart. Daftar kode tersedia melalui `GET /api/transcription/languages`. Bahasa hanya mengarahkan pengenalan ucapan dan task tetap `transcribe`, bukan terjemahan. Gunakan `/api/status/{job_id}` atau `/api/jobs/{job_id}` untuk stage/status, dan `POST /api/jobs/{job_id}/cancel` untuk pembatalan. Unduhan mengikuti inspect → download → `GET /api/downloader/status/{job_id}`; status antrean umum downloader ada di `GET /api/downloader/queue`. Implementasi bahasa telah dimuat di runtime lokal dan UAT medium/en melalui UI selesai 100%. Akurasi kata-per-kata belum diverifikasi; ringkasan bukti, test, dan batas validasi ada di [QA record](docs/VIDEO_DOWNLOADER_QA.md).
 
 ## 7. Video Downloader
 
@@ -220,6 +221,8 @@ Dari root, setelah instalasi dependensi backend dan dev:
 pip install -r backend/requirements-dev.txt
 python -m pytest backend/tests -q
 ```
+
+Validasi regression pada 28 Nov 2026: `backend/.venv/Scripts/python.exe -m pytest backend/tests -q` menghasilkan **33 passed**. Benchmark small/medium adalah kualitatif dan tidak mengukur word error rate.
 
 Tes inti downloader yang offline juga dapat dijalankan tanpa pytest:
 
