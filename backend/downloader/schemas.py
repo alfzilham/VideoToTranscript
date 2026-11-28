@@ -39,3 +39,4 @@ class DownloadRequest(BaseModel):
 
 class TranscribeRequest(BaseModel):
     model: str = "small"
+    language: str | None = None
