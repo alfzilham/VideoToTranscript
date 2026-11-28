@@ -113,7 +113,17 @@ Both Clipper Agents should point at the same `http://127.0.0.1:8000` instance. E
 }
 ```
 
-Transcription requests retain their previous contract: `POST /api/process/url` accepts `{"url":"https://youtu.be/<id>","model":"small"}`; `POST /api/process/upload` accepts multipart `file` and `model`; `POST /api/downloader/transcribe/{download_id}` accepts `{"model":"small"}`. Each returns `job_id`. Poll `GET /api/status/{job_id}` for backward compatibility or `GET /api/jobs/{job_id}` for the detailed record. Downloads use the existing inspect → download → poll status/result flow; `GET /api/downloader/queue` reports the download worker. After a backend restart, poll the saved job ID: active work is explicitly `interrupted`, queued work may resume, and terminal history remains available from SQLite.
+Transcription requests support optional language selection on all entry points. Omitting `language`, sending `null`, or sending `"auto"` retains the historical automatic detection behavior:
+
+```json
+POST /api/process/url
+{"url":"https://youtu.be/<id>","model":"small","language":"en"}
+
+POST /api/downloader/transcribe/{download_id}
+{"model":"medium","language":"en"}
+```
+
+`POST /api/process/upload` accepts multipart `file`, `model`, and optional `language` fields. `GET /api/transcription/languages` returns the language codes supported by the installed Faster Whisper tokenizer; for example `{"languages":["af","am",...,"en",...]}`. Codes are normalized to lowercase and validated; unknown codes return HTTP 422. Each accepted job still returns `job_id` and enters the same FIFO worker. The selected code is persisted with queued work. Language selection controls recognition language; all paths explicitly request Whisper `task="transcribe"`, never translation. Poll `GET /api/status/{job_id}` for backward compatibility or `GET /api/jobs/{job_id}` for the detailed record. Downloads use the existing inspect → download → poll status/result flow; `GET /api/downloader/queue` reports the download worker. After a backend restart, poll the saved job ID: active work is explicitly `interrupted`, queued work may resume, and terminal history remains available from SQLite.
 
 ## Send a result to VTT transcription
 
