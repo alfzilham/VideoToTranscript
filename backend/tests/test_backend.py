@@ -45,6 +45,7 @@ def test_fifo_job_store_accepts_a_second_queued_job(tmp_path) -> None:
 def test_api_validation_and_not_found() -> None:
     assert client.post("/api/process/url", json={"url": "http://example.com/a"}).status_code == 422
     assert client.post("/api/process/url", json={"url": "https://youtu.be/a", "model": "large"}).status_code == 422
+    assert client.post("/api/process/url", json={"url": "https://youtu.be/a", "language": "xx"}).status_code == 422
     assert client.post("/api/process/upload", files={"file": ("bad.exe", b"hello")}).status_code == 415
     assert client.get("/api/status/no-such-job").status_code == 404
     assert client.get("/api/result/no-such-job").status_code == 404
@@ -58,16 +59,17 @@ def test_upload_pipeline_mock(tmp_path, monkeypatch) -> None:
         destination.write_bytes(b"mock WAV")
         return destination
 
-    def fake_transcriber(source, model, callback):
+    def fake_transcriber(source, model, callback, language=None):
         assert model == "small"
+        assert language is None
         callback(97)
         return [{"start": 2.0, "end": 4.0, "text": "halo dunia"}]
 
     monkeypatch.setattr(main, "extract_audio", fake_extractor)
     monkeypatch.setattr(main, "transcribe", fake_transcriber)
     # Execute the threaded pipeline deterministically inside this test.
-    def synchronous_worker(job_id, workdir, source, url, model, title):
-        run_job(job_id, workdir, source, url, model, title)
+    def synchronous_worker(job_id, workdir, source, url, model, title, language=None):
+        run_job(job_id, workdir, source, url, model, title, language=language)
 
     monkeypatch.setattr(main, "start_worker", synchronous_worker)
     response = client.post("/api/process/upload", files={"file": ("rekaman.mp4", b"fake video content", "video/mp4")})
@@ -110,17 +112,18 @@ def test_youtube_pipeline_mock_and_cleanup(monkeypatch) -> None:
         destination.write_bytes(b"converted wav")
         return destination
 
-    def fake_transcriber(source, model, callback):
+    def fake_transcriber(source, model, callback, language=None):
         assert source.name == "audio.wav"
+        assert language == "en"
         callback(90)
         return [{"start": 61, "end": 63, "text": " testing pipeline "}]
 
     monkeypatch.setattr(main, "download_youtube_audio", fake_downloader)
     monkeypatch.setattr(main, "extract_audio", fake_extractor)
     monkeypatch.setattr(main, "transcribe", fake_transcriber)
-    monkeypatch.setattr(main, "start_worker", lambda *args: run_job(*args))
+    monkeypatch.setattr(main, "start_worker", lambda *args: run_job(*args[:6], language=args[6] if len(args) > 6 else None))
 
-    response = client.post("/api/process/url", json={"url": "https://youtu.be/test", "model": "medium"})
+    response = client.post("/api/process/url", json={"url": "https://youtu.be/test", "model": "medium", "language": "EN"})
     assert response.status_code == 202
     job_id = response.json()["job_id"]
     assert client.get(f"/api/result/{job_id}").json() == {
@@ -136,12 +139,12 @@ def test_pipeline_error_releases_slot(monkeypatch) -> None:
 
     observed: list[Path] = []
 
-    def failing_transcriber(source, model, callback):
+    def failing_transcriber(source, model, callback, language=None):
         observed.append(source.parent)
         raise RuntimeError("Simulated Whisper failure")
 
     monkeypatch.setattr(main, "transcribe", failing_transcriber)
-    monkeypatch.setattr(main, "start_worker", lambda *args: run_job(*args))
+    monkeypatch.setattr(main, "start_worker", lambda *args: run_job(*args[:6], language=args[6] if len(args) > 6 else None))
     response = client.post("/api/process/upload", files={"file": ("test.wav", b"mock", "audio/wav")})
     assert response.status_code == 202
     job_id = response.json()["job_id"]
@@ -166,7 +169,7 @@ def test_two_api_clients_are_accepted_and_processed_fifo(monkeypatch):
     peak = 0
     calls = 0
 
-    def fake_transcriber(_source, _model, callback):
+    def fake_transcriber(_source, _model, callback, language=None):
         nonlocal active, peak, calls
         with counter_lock:
             active += 1
