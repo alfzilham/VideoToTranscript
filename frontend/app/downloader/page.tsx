@@ -21,6 +21,9 @@ export default function VideoDownloaderPage() {
   const [history, setHistory] = useState<DownloadResult[]>([]);
   const [model, setModel] = useState<"small" | "medium">("small");
   const [language, setLanguage] = useState("auto");
+  const [wordTimestamps, setWordTimestamps] = useState(false);
+  const [startSeconds, setStartSeconds] = useState("");
+  const [endSeconds, setEndSeconds] = useState("");
   const [languages, setLanguages] = useState<string[]>(["en"]);
   const [busyInspect, setBusyInspect] = useState(false);
   const [startingDownload, setStartingDownload] = useState(false);
@@ -125,9 +128,18 @@ export default function VideoDownloaderPage() {
 
   async function sendToTranscript(downloadId: string) {
     setError(null);
+    const start = startSeconds.trim() ? Number(startSeconds) : null;
+    const end = endSeconds.trim() ? Number(endSeconds) : null;
+    if ((start === null) !== (end === null) || (start !== null && end !== null && (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start))) {
+      setError("Isi waktu mulai dan akhir dengan nilai valid; waktu akhir harus lebih besar.");
+      return;
+    }
     try {
       const accepted = await api<{ job_id: string }>(`/api/downloader/transcribe/${encodeURIComponent(downloadId)}`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model, language: language === "auto" ? null : language }),
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+          model, language: language === "auto" ? null : language, word_timestamps: wordTimestamps,
+          ...(start !== null && end !== null ? { start_seconds: start, end_seconds: end } : {}),
+        }),
       });
       window.localStorage.setItem(TRANSCRIPTION_KEY, accepted.job_id);
       router.push("/");
@@ -233,6 +245,8 @@ export default function VideoDownloaderPage() {
       <section className="panel transcript-send-panel" aria-label="Pengaturan transkripsi">
         <div className="field"><label htmlFor="transcript-model">Model Whisper untuk Send to Transcript</label><select id="transcript-model" value={model} onChange={(event) => setModel(event.target.value as "small" | "medium")}><option value="small">small</option><option value="medium">medium</option></select></div>
         <div className="field"><label htmlFor="transcript-language">Bahasa transkripsi</label><select id="transcript-language" value={language} onChange={(event) => setLanguage(event.target.value)}><option value="auto">Auto Detect (default)</option>{languages.map((code) => <option key={code} value={code}>{languageLabel(code)}</option>)}</select></div>
+        <div className="field"><label><input type="checkbox" checked={wordTimestamps} onChange={(event) => setWordTimestamps(event.target.checked)} /> Word-level timestamps</label><span className="helper">Simpan waktu tiap kata untuk JSON export.</span></div>
+        <div className="field"><label htmlFor="send-clip-start">Rentang klip lokal (detik, opsional)</label><div className="range-fields"><input id="send-clip-start" type="number" min="0" step="0.1" placeholder="Mulai" value={startSeconds} onChange={(event) => setStartSeconds(event.target.value)} /><input aria-label="Waktu akhir klip dalam detik" type="number" min="0.1" step="0.1" placeholder="Akhir" value={endSeconds} onChange={(event) => setEndSeconds(event.target.value)} /></div><span className="helper">Memproses rentang sumber tersimpan tanpa unduh ulang.</span></div>
       </section>
       <footer className="footer">Video to Transcript <span aria-hidden="true">·</span> Open Source <span aria-hidden="true">·</span> Localhost</footer>
     </main>
