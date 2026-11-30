@@ -127,12 +127,14 @@ def _parse_hls(url: str) -> tuple[list[FormatInfo], dict[str, StreamChoice], flo
             best_audio = next((x for x in audios if x.get("DEFAULT") == "YES"), audios[0])
             audio_url = urljoin(final_url, best_audio["URI"])
         fmt_id = f"hls:{index}"
-        label = f"{height}p" if height else "HLS"
-        if fps: label += f"{fps:g}fps"
+        label = f"{width}×{height}" if width and height else "HLS"
+        if fps: label += f" · {fps:g} FPS"
         if video_codec: label += f" · {video_codec}"
-        if bandwidth: label += f" · {bandwidth // 1000} kbps"
+        if bandwidth: label += f" · manifest {bandwidth // 1000} kbps"
         if audio_url: label += " + alternate audio"
-        fmt = FormatInfo(format_id=fmt_id, label=label, width=width, height=height, fps=fps, video_codec=video_codec, audio_codec=audio_codec, estimated_size_bytes=None, native_original=True)
+        fmt = FormatInfo(format_id=fmt_id, label=label, width=width, height=height, fps=fps, video_codec=video_codec,
+                         manifest_bandwidth_bps=bandwidth or None, audio_codec=audio_codec,
+                         estimated_size_bytes=None, native_original=True)
         segments, duration, init = _media_playlist_choice(media_url)
         audio_segments = audio_init = None
         audio_ext = ".ts"
@@ -150,7 +152,7 @@ def _parse_hls(url: str) -> tuple[list[FormatInfo], dict[str, StreamChoice], flo
 
 
 def _bandwidth_from_label(label: str) -> int:
-    m = re.search(r"· (\d+) kbps", label)
+    m = re.search(r"· (?:(?:manifest|video) )?(\d+) kbps", label)
     return int(m.group(1)) if m else 0
 
 
@@ -310,12 +312,14 @@ def _parse_dash(url: str) -> tuple[list[FormatInfo], dict[str, StreamChoice], fl
             aa, ar = audio_pair
             a_urls, a_init, a_ext = _dash_rep_segments(root, period, aa, ar, period_duration)
         fmt_id = f"dash:{rep_id}:{index}"
-        label = f"{height}p" if height else "DASH"
-        if fps: label += f"{fps:g}fps"
+        label = f"{width}×{height}" if width and height else "DASH"
+        if fps: label += f" · {fps:g} FPS"
         if codec: label += f" · {codec}"
-        if bandwidth: label += f" · {bandwidth // 1000} kbps"
+        if bandwidth: label += f" · video {bandwidth // 1000} kbps"
         if a_urls: label += " + separate audio"
-        formats.append(FormatInfo(format_id=fmt_id, label=label, width=width, height=height, fps=fps, video_codec=codec, container="matroska", native_original=True))
+        formats.append(FormatInfo(format_id=fmt_id, label=label, width=width, height=height, fps=fps,
+                                  video_codec=codec, video_bitrate_bps=bandwidth or None,
+                                  container="matroska", native_original=True))
         choices[fmt_id] = StreamChoice(fmt_id, video_segments=v_urls, audio_segments=a_urls, video_init=v_init,
                                       audio_init=a_init, video_ext=v_ext, audio_ext=a_ext)
     formats.sort(key=lambda f: (f.height or 0, f.fps or 0, _bandwidth_from_label(f.label)), reverse=True)
