@@ -65,13 +65,17 @@ class YouTubeAdapter:
             container = "mkv" if audio else (getattr(stream, "subtype", "mp4") or "mp4")
             fmt_id = f"yt:{itag}"
             height = getattr(stream, "height", None)
+            width = getattr(stream, "width", None)
             fps = getattr(stream, "fps", None)
             subtype = getattr(stream, "subtype", "mp4") or "mp4"
             size = (getattr(stream, "filesize", None) or 0) + ((getattr(audio, "filesize", None) or 0) if audio else 0)
+            video_bitrate = getattr(stream, "bitrate", None)
+            dimensions = f"{width}×{height}" if width and height else "Unknown dimensions"
             formats.append(FormatInfo(
-                format_id=fmt_id, label=f"{height or '?'}p{fps or ''} · {getattr(stream, 'video_codec', None) or 'video'} · {subtype.upper()}{' + audio stream-copy' if audio else ' progressive'}",
-                width=getattr(stream, "width", None), height=height, fps=fps,
+                format_id=fmt_id, label=f"{dimensions} · {getattr(stream, 'video_codec', None) or 'video'} · {subtype.upper()}{' + audio stream-copy' if audio else ' progressive'}",
+                width=width, height=height, fps=fps,
                 video_codec=getattr(stream, "video_codec", None),
+                video_bitrate_bps=int(video_bitrate) if isinstance(video_bitrate, (int, float)) and video_bitrate > 0 else None,
                 audio_codec=getattr(stream, "audio_codec", None) or (getattr(audio, "audio_codec", None) if audio else None),
                 container=container, estimated_size_bytes=size or None, native_original=True,
             ))
