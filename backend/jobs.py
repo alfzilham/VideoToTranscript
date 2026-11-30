@@ -36,6 +36,7 @@ class Job:
     progress: int = 0
     error_message: str | None = None
     transcript: str | None = None
+    words: list[dict] | None = None
     filename_suggestion: str | None = None
     pipeline: str = "transcription"
     stage: str = "queued"
@@ -69,12 +70,17 @@ class JobStore:
                     progress INTEGER NOT NULL DEFAULT 0,
                     error_message TEXT,
                     transcript TEXT,
+                    words_json TEXT,
                     filename_suggestion TEXT,
                     payload_json TEXT,
                     created_at REAL NOT NULL,
                     updated_at REAL NOT NULL
                 )
             """)
+            # Upgrade databases created before optional word-level output existed.
+            columns = {row[1] for row in connection.execute("PRAGMA table_info(jobs)")}
+            if "words_json" not in columns:
+                connection.execute("ALTER TABLE jobs ADD COLUMN words_json TEXT")
             # A process cannot safely resume a stage whose in-memory worker vanished.
             now = time.time()
             connection.execute(
@@ -196,7 +202,9 @@ class JobStore:
         position = 0 if active and active["id"] == job_id else positions.get(job_id)
         return Job(
             id=row["id"], status=row["status"], progress=row["progress"], error_message=row["error_message"],
-            transcript=row["transcript"], filename_suggestion=row["filename_suggestion"], pipeline=row["pipeline"],
+            transcript=row["transcript"],
+            words=json.loads(row["words_json"]) if row["words_json"] else None,
+            filename_suggestion=row["filename_suggestion"], pipeline=row["pipeline"],
             stage=row["stage"], created_at=row["created_at"], updated_at=row["updated_at"], queue_position=position,
             payload=json.loads(row["payload_json"] or "{}"),
         )
@@ -233,6 +241,7 @@ class JobStore:
         stage: str | None = None,
         error_message: str | None = None,
         transcript: str | None = None,
+        words: list[dict] | None = None,
         filename_suggestion: str | None = None,
     ) -> None:
         current = self.get(job_id)
@@ -246,9 +255,12 @@ class JobStore:
         with self._connect() as connection:
             connection.execute(
                 "UPDATE jobs SET status=?,stage=?,progress=?,error_message=COALESCE(?,error_message),"
-                "transcript=COALESCE(?,transcript),filename_suggestion=COALESCE(?,filename_suggestion),updated_at=? "
+                "transcript=COALESCE(?,transcript),words_json=COALESCE(?,words_json),"
+                "filename_suggestion=COALESCE(?,filename_suggestion),updated_at=? "
                 "WHERE id=? AND status NOT IN ('done','error','cancelled','interrupted')",
-                (next_status, next_stage, next_progress, error_message, transcript, filename_suggestion, time.time(), job_id),
+                (next_status, next_stage, next_progress, error_message, transcript,
+                 json.dumps(words, ensure_ascii=False) if words is not None else None,
+                 filename_suggestion, time.time(), job_id),
             )
 
     def cancel(self, job_id: str) -> bool:
