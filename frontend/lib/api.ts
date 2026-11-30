@@ -33,8 +33,30 @@ export interface StatusResponse {
 }
 
 export interface TranscriptResponse {
+  job_id?: string;
+  status?: string;
   transcript: string;
   filename_suggestion: string;
+  words?: WordTimestamp[];
+  word_timestamps_enabled?: boolean;
+  word_timestamp_warnings?: { non_positive_duration: number; duration_over_2_seconds: number };
+}
+
+/** Resolve the word cue active at media time; zero/negative intervals are ignored. */
+export function activeWordAt(words: WordTimestamp[], seconds: number): WordTimestamp | null {
+  return words.find((item) => item.end > item.start && item.start <= seconds && seconds < item.end) ?? null;
+}
+
+/** Valid native word cues can be passed directly to timed subtitle/highlight renderers. */
+export function validWordCues(words: WordTimestamp[]): WordTimestamp[] {
+  return words.filter((item) => Number.isFinite(item.start) && Number.isFinite(item.end) && item.start >= 0 && item.end > item.start);
+}
+
+export interface WordTimestamp {
+  word: string;
+  start: number;
+  end: number;
+  probability: number | null;
 }
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
