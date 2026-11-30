@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import TopBar from "@/components/TopBar";
 import { API_URL, checkedResponse, languageLabel } from "@/lib/api";
-import { api, formatBitrate, formatBytes, formatDuration } from "@/lib/downloader-api";
+import { api, estimateTotalBitrate, formatBitrate, formatBytes, formatDuration } from "@/lib/downloader-api";
 import type { DownloadFormat, DownloadResult, DownloadStatus, Inspection } from "@/lib/downloader-api";
 
 const ACTIVE_KEY = "vtt:downloader:jobId";
@@ -201,8 +201,24 @@ export default function VideoDownloaderPage() {
       {inspection && <section className="panel" aria-labelledby="inspection-heading">
         <div className="result-heading-row"><div><h2 id="inspection-heading" className="section-title">Informasi sumber</h2><p className="section-note">Platform: {inspection.platform.replace("_", " ")}</p></div>{inspection.title && <span className="result-tag">{inspection.title}</span>}</div>
         {inspection.thumbnail_url && <img className="source-thumbnail" src={inspection.thumbnail_url} alt="Thumbnail sumber video" />}
-        <div className="source-facts"><span>Durasi: {formatDuration(inspection.duration_seconds)}</span><span>Perkiraan ukuran: {formatBytes(inspection.formats.find((item) => item.format_id === formatId)?.estimated_size_bytes)}</span></div>
-        {inspection.formats.length > 0 && <div className="field quality-select-field"><label htmlFor="quality-select">Kualitas yang tersedia</label><select id="quality-select" value={formatId} onChange={(event) => setFormatId(event.target.value)} disabled={active}>{inspection.formats.map((format: DownloadFormat) => <option key={format.format_id} value={format.format_id}>{format.label}</option>)}</select></div>}
+        <div className="source-facts"><span>Durasi: {formatDuration(inspection.duration_seconds)}</span></div>
+        {inspection.formats.length > 0 && <fieldset className="format-options" disabled={active}>
+          <legend>Kualitas yang tersedia</legend>
+          {inspection.formats.map((format: DownloadFormat) => <label className={`format-option${formatId === format.format_id ? " selected" : ""}`} key={format.format_id}>
+            <input type="radio" name="quality-select" value={format.format_id} checked={formatId === format.format_id} onChange={() => setFormatId(format.format_id)} />
+            <span className="format-option-content">
+              <strong>{format.width && format.height ? `${format.width}×${format.height}` : format.label}</strong>
+              <span>Codec video: {format.video_codec || "Tidak tersedia"} · FPS native: {format.fps == null ? "Tidak tersedia" : `${format.fps} FPS`}</span>
+              <span>Bitrate video: {formatBitrate(format.video_bitrate_bps)}{format.manifest_bandwidth_bps != null ? ` · Bandwidth manifest: ${formatBitrate(format.manifest_bandwidth_bps)}` : ""}</span>
+              <span>Estimasi bitrate total berkas: {formatBitrate(estimateTotalBitrate(format.estimated_size_bytes, inspection.duration_seconds))} · Estimasi ukuran file: {formatBytes(format.estimated_size_bytes)}</span>
+            </span>
+          </label>)}
+          <p className="helper format-ranking-note">{inspection.platform === "youtube"
+            ? "Rekomendasi YouTube diurutkan berdasarkan tinggi dimensi, FPS native, lalu estimasi ukuran file terbesar. Urutan ini bukan penilaian kualitas visual."
+            : inspection.platform === "hls_dash"
+              ? "Rekomendasi HLS/DASH diurutkan berdasarkan tinggi dimensi, FPS native, lalu bandwidth manifest atau representasi video yang dinyatakan sumber. Urutan ini bukan penilaian kualitas visual."
+              : "Rekomendasi memakai format original yang disediakan sumber. Urutan ini bukan penilaian kualitas visual."} Estimasi bitrate total dihitung dari estimasi ukuran dibagi durasi; bitrate video hanya ditampilkan bila sumber menyediakannya.</p>
+        </fieldset>}
         {inspection.message && <p className="helper source-message">{inspection.message}</p>}
         {inspection.download_available && <button className="primary-button" type="button" onClick={startDownload} disabled={active || startingDownload || !formatId}>{startingDownload ? "Menyiapkan…" : "Download Video"}</button>}
       </section>}
