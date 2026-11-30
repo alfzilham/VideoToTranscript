@@ -21,6 +21,8 @@ The transcription YouTube pipeline (`yt-dlp` audio selection) is unchanged. The 
 
 YouTube dimensions, FPS, codec and estimated size are populated from discovered native streams where Pytubefix exposes them. Unknown properties remain unavailable. For direct files, technical metadata is only known after acquisition and FFprobe validation. No artificial quality options or upscaling are offered.
 
+The format selector displays actual `width × height`, native FPS, video codec, video bitrate when available, estimated total file bitrate, and estimated file size for each choice. Total estimated bitrate is derived from estimated file size and source duration; it is separate from video-only bitrate. HLS manifest bandwidth is identified separately because it may include audio. The current recommendation criteria remain unchanged: YouTube ranks by pixel height, FPS, then estimated combined size; HLS/DASH rank by pixel height, FPS, then declared bandwidth; adapters with one original format use that format. This ordering is not a perceptual quality score.
+
 Production readiness: **PASS** for the supported downloader and transcription workflows. Twitch Clips are optional and remain subject to per-channel authorization. Edge played the tested direct MP4 preview to completion; the previously reported inline fallback was not reproduced (see QA).
 
 ## Resource defaults
