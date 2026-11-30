@@ -188,6 +188,8 @@ Untuk Twitch Clips, daftarkan aplikasi Twitch dengan jenis public/device-code, s
 
 HLS/DASH hanya menerima VOD publik tanpa DRM/enkripsi; live stream dan format manifest yang belum didukung akan ditolak. Adapter menyalin media dan melakukan mux Matroska tanpa re-encoding.
 
+Pemilih format Video Downloader menampilkan dimensi piksel aktual (contoh `1080×1920`), codec video, FPS native, bitrate video bila tersedia, estimasi bitrate total berkas/container, dan estimasi ukuran file untuk setiap rendition. Bitrate total adalah estimasi dari ukuran file dibagi durasi; untuk YouTube ukurannya dapat mencakup stream audio terpisah, sehingga nilainya tidak sama dengan bitrate video. Bandwidth manifest HLS ditampilkan terpisah karena dapat mencakup audio. Nilai yang tidak diberikan sumber ditampilkan sebagai tidak tersedia. Kriteria rekomendasi tetap: YouTube mengurutkan tinggi dimensi, FPS, lalu estimasi ukuran gabungan; HLS/DASH mengurutkan tinggi dimensi, FPS, lalu bandwidth deklarasi. Urutan ini bukan penilaian kualitas visual.
+
 ### Menjalankan layanan dengan `vtt-activate`
 
 Pada PowerShell yang memiliki function VTT di `$PROFILE`, jalankan:
