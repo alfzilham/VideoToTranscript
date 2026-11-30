@@ -149,3 +149,42 @@ An external clipper/agent running on the same computer can use the inspect → d
 YouTube uses Pytubefix native format discovery and stream-copy mux for adaptive tracks. Google Drive uses official OAuth and retrieves the original blob only when `canDownload` allows it. HLS/DASH supports public, unencrypted VOD forms listed in the support matrix. Twitch Clip download URLs require the signed-in user to be an authorized broadcaster/editor for the target; authentication alone is not sufficient. Twitch is optional and does not block production status. Whop is `SKIPPED_BY_OWNER`.
 
 See `docs/VIDEO_DOWNLOADER_SPEC.md` for the final support matrix and `docs/VIDEO_DOWNLOADER_QA.md` for actual test evidence.
+
+## Word-level timestamps and selected local ranges
+
+All transcription entry points optionally accept `word_timestamps` (default `false`). With `true`, VTT passes Faster Whisper's native `word_timestamps=True`; the existing segment-level transcript remains intact. `start_seconds` and `end_seconds` may be supplied together to select one source range. An incomplete or non-positive range returns HTTP 422. FFmpeg seeks/extracts only the selected range, and output segment/word times include the range start offset so they refer to the original media timeline. Send to Transcript reads its existing persisted local download and does not download again.
+
+URL request:
+
+```http
+POST /api/process/url
+Content-Type: application/json
+
+{"url":"https://youtu.be/<id>","model":"medium","language":"en","word_timestamps":true,"start_seconds":120.0,"end_seconds":135.0}
+```
+
+Upload request is multipart `file`, `model`, optional `language`, `word_timestamps=true`, and paired `start_seconds=120.0`, `end_seconds=135.0`. Send to Transcript:
+
+```http
+POST /api/downloader/transcribe/<download_id>
+Content-Type: application/json
+
+{"model":"medium","language":"en","word_timestamps":true,"start_seconds":120.0,"end_seconds":135.0}
+```
+
+Each accepted job returns HTTP 202 `{"job_id":"<uuid>"}` and uses the normal FIFO status, queue and cancellation endpoints. After `done`, `GET /api/result/{job_id}` retains the prior `transcript` and `filename_suggestion` fields and adds:
+
+```json
+{
+  "transcript":"[00:02:00] Hello there",
+  "filename_suggestion":"clip.txt",
+  "word_timestamps_enabled":true,
+  "word_timestamp_warnings":{"non_positive_duration":0,"duration_over_2_seconds":0},
+  "words":[
+    {"word":" Hello","start":120.2,"end":120.6,"probability":0.97},
+    {"word":" there","start":120.61,"end":121.1,"probability":0.93}
+  ]
+}
+```
+
+`GET /api/result/{job_id}/json` returns the JSON export with `job_id`, `status`, and the same result fields. If the option was omitted, `word_timestamps_enabled` is false and `words` is empty. `probability` may be null. `word_timestamp_warnings` reports zero/negative spans and spans longer than two seconds; values are native estimates and VTT does not repair or synthesize timestamps. A subtitle/highlight consumer can use `start <= mediaTime && mediaTime < end`, skipping spans with `end <= start`. Times use the source media timeline, including the selected-range offset. Native alignment can drift or omit words and is not guaranteed forced alignment; exact word accuracy and lip-sync remain unverified.
