@@ -9,7 +9,7 @@ type InputMode = "url" | "upload";
 
 interface InputFormProps {
   busy: boolean;
-  onSubmit: (input: { mode: "url"; url: string; model: Model; language: string | null } | { mode: "upload"; file: File; model: Model; language: string | null }) => void;
+  onSubmit: (input: { mode: "url"; url: string; model: Model; language: string | null; wordTimestamps: boolean; startSeconds: number | null; endSeconds: number | null } | { mode: "upload"; file: File; model: Model; language: string | null; wordTimestamps: boolean; startSeconds: number | null; endSeconds: number | null }) => void;
 }
 
 export default function InputForm({ busy, onSubmit }: InputFormProps) {
@@ -18,6 +18,9 @@ export default function InputForm({ busy, onSubmit }: InputFormProps) {
   const [file, setFile] = useState<File | null>(null);
   const [model, setModel] = useState<Model>("small");
   const [language, setLanguage] = useState("auto");
+  const [wordTimestamps, setWordTimestamps] = useState(false);
+  const [startSeconds, setStartSeconds] = useState("");
+  const [endSeconds, setEndSeconds] = useState("");
   const [languages, setLanguages] = useState<string[]>(["en"]);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,12 +73,18 @@ export default function InputForm({ busy, onSubmit }: InputFormProps) {
     event.preventDefault();
     setError(null);
     if (busy) return;
+    const start = startSeconds.trim() ? Number(startSeconds) : null;
+    const end = endSeconds.trim() ? Number(endSeconds) : null;
+    if ((start === null) !== (end === null) || (start !== null && end !== null && (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start))) {
+      setError("Isi waktu mulai dan akhir dengan nilai valid; waktu akhir harus lebih besar.");
+      return;
+    }
     if (mode === "url") {
       if (!isYoutubeUrl(url)) {
         setError("URL tidak valid. Gunakan tautan youtube.com atau youtu.be.");
         return;
       }
-      onSubmit({ mode: "url", url: url.trim(), model, language: language === "auto" ? null : language });
+      onSubmit({ mode: "url", url: url.trim(), model, language: language === "auto" ? null : language, wordTimestamps, startSeconds: start, endSeconds: end });
     } else {
       if (!file) {
         setError("Pilih file video atau audio terlebih dahulu.");
@@ -86,7 +95,7 @@ export default function InputForm({ busy, onSubmit }: InputFormProps) {
         setError(problem);
         return;
       }
-      onSubmit({ mode: "upload", file, model, language: language === "auto" ? null : language });
+      onSubmit({ mode: "upload", file, model, language: language === "auto" ? null : language, wordTimestamps, startSeconds: start, endSeconds: end });
     }
   }
 
@@ -157,6 +166,18 @@ export default function InputForm({ busy, onSubmit }: InputFormProps) {
             <option value="small">small (lebih cepat)</option>
             <option value="medium">medium (lebih akurat, lebih lambat)</option>
           </select>
+        </div>
+        <div className="field model-field">
+          <label><input type="checkbox" checked={wordTimestamps} disabled={busy} onChange={(event) => setWordTimestamps(event.target.checked)} /> Word-level timestamps</label>
+          <span className="helper">Opsional; inferensi membutuhkan waktu lebih lama.</span>
+        </div>
+        <div className="field model-field">
+          <label htmlFor="clip-start">Rentang klip lokal (detik, opsional)</label>
+          <div className="range-fields">
+            <input id="clip-start" type="number" min="0" step="0.1" placeholder="Mulai" value={startSeconds} disabled={busy} onChange={(event) => setStartSeconds(event.target.value)} />
+            <input aria-label="Waktu akhir klip dalam detik" type="number" min="0.1" step="0.1" placeholder="Akhir" value={endSeconds} disabled={busy} onChange={(event) => setEndSeconds(event.target.value)} />
+          </div>
+          <span className="helper">Hanya rentang ini yang diekstrak dan ditranskripsi. Hasil memakai timestamp relatif ke sumber.</span>
         </div>
         <div className="field model-field">
           <label htmlFor="transcription-language">Bahasa transkripsi</label>
