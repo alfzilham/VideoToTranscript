@@ -22,7 +22,7 @@ Example response (IDs, metadata, and format counts are source-specific):
   "thumbnail_url": null,
   "download_available": true,
   "formats": [
-    {"format_id":"original","label":"Original file","width":null,"height":null,"fps":null,"video_codec":null,"audio_codec":null,"container":null,"estimated_size_bytes":2848208,"native_original":true}
+    {"format_id":"original","label":"Original file","width":null,"height":null,"fps":null,"video_codec":null,"video_bitrate_bps":null,"manifest_bandwidth_bps":null,"audio_codec":null,"container":null,"estimated_size_bytes":2848208,"native_original":true}
   ],
   "recommended_format_id": "original",
   "message": null
@@ -30,6 +30,16 @@ Example response (IDs, metadata, and format counts are source-specific):
 ```
 
 Use the returned `recommended_format_id` or another returned `formats[].format_id`; format IDs belong to that inspection and expire after `VTT_DOWNLOAD_INSPECTION_TTL` (default 900 seconds).
+
+Each `formats[]` item reports native `width`, `height`, `fps`, `video_codec`, and `estimated_size_bytes` where the provider exposes them. Dimensions are literal pixels (for example, `1080 × 1920` for portrait). `video_bitrate_bps` is the stream's video bitrate when known; `manifest_bandwidth_bps` is a declared HLS variant bandwidth and may include its audio rendition. Unknown values are `null`. The UI's estimated total file/container bitrate is derived as `estimated_size_bytes * 8 / duration_seconds`; it is not the video-only bitrate and is omitted when size or duration is unknown. YouTube's estimated size includes the selected audio stream when adaptive tracks must be stream-copied together.
+
+The existing recommendation is deterministic, not a perceptual quality score. YouTube sorts by pixel height descending, then native FPS descending, then estimated combined file size descending. HLS/DASH sorts by pixel height, FPS, and declared manifest/representation bandwidth. Single-original adapters recommend their only offered original. The response shape only adds nullable format metadata fields; older clients can ignore them.
+
+Example native YouTube format:
+
+```json
+{"format_id":"yt:299","label":"1080×1920 · avc1.64002A · MP4 + audio stream-copy","width":1080,"height":1920,"fps":60,"video_codec":"avc1.64002A","video_bitrate_bps":5789494,"manifest_bandwidth_bps":null,"audio_codec":"opus","container":"mkv","estimated_size_bytes":60510196,"native_original":true}
+```
 
 ## Start and poll a download
 
