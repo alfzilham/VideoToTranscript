@@ -150,6 +150,14 @@ Kedua Clipper Agent harus memakai instance VTT lokal yang sama di `http://127.0.
 
 Kontrak lama tetap berlaku: tanpa field `language`, transkripsi memakai Auto Detect. Ketiga entry point transkripsi juga menerima kode bahasa opsional, misalnya `en`; upload memakai field multipart. Daftar kode tersedia melalui `GET /api/transcription/languages`. Bahasa hanya mengarahkan pengenalan ucapan dan task tetap `transcribe`, bukan terjemahan. Gunakan `/api/status/{job_id}` atau `/api/jobs/{job_id}` untuk stage/status, dan `POST /api/jobs/{job_id}/cancel` untuk pembatalan. Unduhan mengikuti inspect → download → `GET /api/downloader/status/{job_id}`; status antrean umum downloader ada di `GET /api/downloader/queue`. Implementasi bahasa telah dimuat di runtime lokal dan UAT medium/en melalui UI selesai 100%. Akurasi kata-per-kata belum diverifikasi; ringkasan bukti, test, dan batas validasi ada di [QA record](docs/VIDEO_DOWNLOADER_QA.md).
 
+### Word-level timestamps and local clip ranges
+
+Aktifkan **Word-level timestamps** pada form utama atau pengaturan Send to Transcript untuk meminta native Faster Whisper word alignment. Default tetap mati; format transcript segmen lama dipertahankan. Unduh hasil JSON melalui tombol **Download word JSON** atau `GET /api/result/{job_id}/json`. Tiap entri memuat `word`, `start`, `end`, dan `probability` (dapat `null`). Hasil alignment native adalah estimasi: interval nol/panjang dan kata yang terlewat dapat terjadi, tidak diperbaiki dengan timestamp buatan. Akurasi kata independen belum diverifikasi.
+
+Pada file lokal atau hasil Video Downloader yang tersimpan, isi `start_seconds` dan `end_seconds` bersama-sama untuk hanya mengekstrak rentang tersebut. Waktu hasil memakai timeline absolut sumber. Send to Transcript menggunakan media yang sudah ada, tanpa unduh ulang.
+
+Endpoint transkripsi menerima `word_timestamps` (boolean, default false), `start_seconds`, dan `end_seconds` opsional. Upload menggunakan multipart field dengan nama yang sama; URL dan Send to Transcript menggunakan JSON. Contoh API lengkap, respons, dan aturan cue subtitle/highlight tersedia di [Video Downloader API Contract](docs/VIDEO_DOWNLOADER_API.md).
+
 ## 7. Video Downloader
 
 Buka halaman **Video Downloader** dari navigasi atas untuk memeriksa dan mengunduh file video langsung dari URL publik. File disimpan persisten di `downloads/YYYY-MM-DD/<job-id>/`; setiap hasil yang selesai memiliki `manifest.json`, metadata FFprobe, hasil full decode, dan SHA-256. File selesai tidak dihapus otomatis dan folder `downloads/` diabaikan Git.
