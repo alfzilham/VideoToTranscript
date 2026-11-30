@@ -7,6 +7,8 @@ export interface DownloadFormat {
   height: number | null;
   fps: number | null;
   video_codec: string | null;
+  video_bitrate_bps?: number | null;
+  manifest_bandwidth_bps?: number | null;
   audio_codec: string | null;
   container: string | null;
   estimated_size_bytes: number | null;
@@ -86,4 +88,9 @@ export function formatBitrate(value: number | null | undefined): string {
   if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)} Mbps`;
   if (value >= 1_000) return `${(value / 1_000).toFixed(0)} kbps`;
   return `${value} bps`;
+}
+
+export function estimateTotalBitrate(sizeBytes: number | null | undefined, durationSeconds: number | null | undefined): number | null {
+  if (sizeBytes == null || durationSeconds == null || !Number.isFinite(sizeBytes) || !Number.isFinite(durationSeconds) || durationSeconds <= 0) return null;
+  return Math.round((sizeBytes * 8) / durationSeconds);
 }
