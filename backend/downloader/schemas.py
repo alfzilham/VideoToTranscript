@@ -40,3 +40,6 @@ class DownloadRequest(BaseModel):
 class TranscribeRequest(BaseModel):
     model: str = "small"
     language: str | None = None
+    word_timestamps: bool = False
+    start_seconds: float | None = Field(default=None, ge=0)
+    end_seconds: float | None = Field(default=None, gt=0)
