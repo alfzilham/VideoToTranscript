@@ -1,6 +1,6 @@
 # Video Downloader QA Record
 
-Updated 2026-11-28. Measurements below are from actual downloads in this Windows workspace unless explicitly called a unit test. No acquisition was attempted for the unrelated Terminator URL.
+Updated 2026-11-30. Measurements below are from actual downloads in this Windows workspace unless explicitly called a unit test. No acquisition was attempted for the unrelated Terminator URL.
 
 ## Mux reliability and shared workers — 2026-11-28
 
@@ -143,3 +143,27 @@ The medium result is suitable as an approximate clip-discovery aid for the teste
 ## API/UI change
 
 The main transcription form and downloader Send to Transcript form expose Auto Detect plus every code returned by `GET /api/transcription/languages`. URL JSON and Send to Transcript JSON accept optional `language`; upload accepts the corresponding multipart field. Omitted/null/`auto` stays backward-compatible. Backend validates codes and passes the chosen code to Faster Whisper with `task="transcribe"`.
+# Word-level timestamp extension (2026-11-30)
+
+## Implementation evidence
+
+- Optional `word_timestamps` defaults to false and is forwarded by URL transcription, local upload, and Send to Transcript without changing language, model, FIFO, persisted job state, or cancellation behavior.
+- Faster Whisper receives its native `word_timestamps=True` and `task="transcribe"`. Native entries (`word`, `start`, `end`, `probability`) are saved in SQLite JSON. Existing databases receive an additive `words_json` migration; the segment text formatter remains unchanged.
+- A paired `start_seconds`/`end_seconds` selects one range before FFmpeg audio extraction and inference. Returned timestamps add the selected start offset to refer to source time. Send to Transcript uses the stored download, without redownloading it.
+- The existing UI has a word timestamp toggle and optional range fields. Transcript results can be downloaded as JSON.
+
+## Regression and actual inference
+
+- Backend regression: **36 passed** (`backend/.venv/Scripts/python.exe -m pytest backend/tests -q -p no:cacheprovider`), covering entrypoint forwarding/range validation, old SQLite migration, persisted JSON results, and selected-source offsets.
+- TypeScript: **PASS** (`npx tsc --noEmit --incremental false`). Next.js production build: **PASS** (`npm run build`; Next 15.5.29 optimized build, type check and static generation completed).
+- Actual Faster Whisper medium/en inference used existing local media. TimChao's local 25-second intro snippet produced 5 segments and 49 native word entries. ClipUp's already-recovered xQc source at 00:29–00:41 produced 4 segments and 8 native word entries. Both samples were chronologically ordered and within the selected source duration; all nonempty segments had at least one aligned word.
+- Alignment quality: **LIMITED; not a word-accuracy PASS**. TimChao had 13 zero-duration entries. ClipUp 00:29–00:41 had 2 zero-duration entries. An additional ClipUp 00:00–00:15 sample had spans of 2.56s and 3.50s and produced text not accepted as source-verified speech. VTT returns native values and emits `word_timestamp_warnings`; it never stretches segments or fabricates evenly spaced timings.
+- Runtime API UAT: after confirming persisted transcription/download queues were empty, the old Python 3.11 backend owner of port 8000 was identified by PID/command line and replaced with the project `backend/.venv` implementation. OpenAPI then exposed `word_timestamps` and selected-range fields. A real small/en upload of the existing TimChao snippet, with a 0–15 second range and word timestamps enabled, completed as job `ca7ea2dd-56e1-448c-acb6-d4f958bc8e5d`; `GET /api/result/{job_id}/json` returned `done`, 30 words, source-timeline values within 0–15 seconds, and 7 zero-duration warnings. Worker status returned idle after completion.
+- Frontend deployment: after checking both worker pipelines idle, the identified old Next production process was restarted against the new build. `http://127.0.0.1:3000/` returned HTTP 200 and SSR included the Word-level Timestamps option. Both ports 3000 and 8000 were listening on loopback after deployment.
+- Active-word selection smoke check: the compiled TypeScript helper selected the expected cue within `[start,end)`, skipped a zero-duration synthetic native-style span, and returned no active cue at the end boundary. This is a data-level check, not a browser/video synchronization test.
+- Valid spans can be used for best-effort subtitles/highlighting (`start <= mediaTime < end`); consumers must skip non-positive durations. Word accuracy against independently produced ground truth and precise subtitle/lip-sync alignment are **NOT VERIFIED**. This feature is not an exact forced aligner.
+
+## Validation limits
+
+- Edge playback with active-word highlighting against a controlled video fixture was not run. UI server response/rendered option and the pure timestamp-selection rule were checked, but browser media synchronization is NOT VERIFIED.
+- No manual transcription was used, and source files were not modified or downloaded again. Word-level semantic accuracy is NOT VERIFIED.
