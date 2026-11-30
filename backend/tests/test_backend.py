@@ -68,8 +68,9 @@ def test_upload_pipeline_mock(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(main, "extract_audio", fake_extractor)
     monkeypatch.setattr(main, "transcribe", fake_transcriber)
     # Execute the threaded pipeline deterministically inside this test.
-    def synchronous_worker(job_id, workdir, source, url, model, title, language=None):
-        run_job(job_id, workdir, source, url, model, title, language=language)
+    def synchronous_worker(job_id, workdir, source, url, model, title, language=None, word_timestamps=False, start_seconds=None, end_seconds=None):
+        run_job(job_id, workdir, source, url, model, title, language=language,
+                word_timestamps=word_timestamps, start_seconds=start_seconds, end_seconds=end_seconds)
 
     monkeypatch.setattr(main, "start_worker", synchronous_worker)
     response = client.post("/api/process/upload", files={"file": ("rekaman.mp4", b"fake video content", "video/mp4")})
@@ -80,7 +81,9 @@ def test_upload_pipeline_mock(tmp_path, monkeypatch) -> None:
     assert status["progress"] == 100 and status["error_message"] is None
     assert status["job_id"] == job_id and status["stage"] == "done"
     assert client.get(f"/api/result/{job_id}").json() == {
-        "transcript": "[00:00:02] halo dunia", "filename_suggestion": "rekaman.txt"
+        "transcript": "[00:00:02] halo dunia", "filename_suggestion": "rekaman.txt",
+        "word_timestamps_enabled": False, "words": [],
+        "word_timestamp_warnings": {"non_positive_duration": 0, "duration_over_2_seconds": 0},
     }
     assert store.active_id is None
 
@@ -129,6 +132,9 @@ def test_youtube_pipeline_mock_and_cleanup(monkeypatch) -> None:
     assert client.get(f"/api/result/{job_id}").json() == {
         "transcript": "[00:01:01] testing pipeline",
         "filename_suggestion": "Talk Introduction.txt",
+        "word_timestamps_enabled": False,
+        "words": [],
+        "word_timestamp_warnings": {"non_positive_duration": 0, "duration_over_2_seconds": 0},
     }
     assert client.get(f"/api/status/{job_id}").json()["progress"] == 100
     assert observed and not observed[0].exists()
