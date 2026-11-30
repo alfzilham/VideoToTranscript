@@ -14,6 +14,8 @@ class FormatInfo(BaseModel):
     height: int | None = None
     fps: float | None = None
     video_codec: str | None = None
+    video_bitrate_bps: int | None = None
+    manifest_bandwidth_bps: int | None = None
     audio_codec: str | None = None
     container: str | None = None
     estimated_size_bytes: int | None = None
