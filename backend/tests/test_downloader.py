@@ -78,13 +78,17 @@ class DownloaderCoreTests(unittest.TestCase):
         master = """#EXTM3U
 #EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=640x360,CODECS="avc1.4d401e,mp4a.40.2"
 low.m3u8
-#EXT-X-STREAM-INF:BANDWIDTH=4000000,RESOLUTION=1920x1080,FRAME-RATE=30,CODECS="avc1.640028,mp4a.40.2"
+#EXT-X-STREAM-INF:BANDWIDTH=4000000,RESOLUTION=1080x1920,FRAME-RATE=30,CODECS="avc1.640028,mp4a.40.2"
 high.m3u8
 """
         with patch.object(hls_dash, "_playlist", return_value=(master.splitlines(), "https://cdn.example/master.m3u8")), \
              patch.object(hls_dash, "_media_playlist_choice", side_effect=[(["low.ts"], 5.0, ""), (["high.ts"], 5.0, "")]):
             formats, choices, duration = hls_dash._parse_hls("https://cdn.example/master.m3u8")
-        self.assertEqual(formats[0].width, 1920)
+        self.assertEqual(formats[0].width, 1080)
+        self.assertTrue(formats[0].label.startswith("1080×1920"))
+        self.assertEqual(formats[0].manifest_bandwidth_bps, 4000000)
+        self.assertEqual(hls_dash._bandwidth_from_label("1080×1920 · manifest 4000 kbps"), 4000)
+        self.assertEqual(hls_dash._bandwidth_from_label("1920×1080 · video 800 kbps"), 800)
         self.assertEqual(choices[formats[0].format_id].video_segments, ["high.ts"])
         self.assertEqual(duration, 5.0)
         with patch.object(hls_dash, "_playlist", return_value=(["#EXTM3U", "segment.ts"], "https://cdn.example/live.m3u8")):
@@ -125,6 +129,7 @@ high.m3u8
                 self.filesize, self.subtype = size, subtype
                 self.width = 1920 if height and height >= 1080 else 1280
                 self.video_codec = "avc1" if video else None
+                self.bitrate = size * 1000 if video else None
                 self.audio_codec = "mp4a" if audio else None
                 self.abr = "128kbps"
 
@@ -146,6 +151,8 @@ high.m3u8
         self.assertEqual(source.formats[0].format_id, "yt:299")
         self.assertEqual(source.formats[0].fps, 60)
         self.assertEqual(source.formats[0].container, "mkv")
+        self.assertEqual(source.formats[0].video_bitrate_bps, 700000)
+        self.assertIn("1920×1080", source.formats[0].label)
         self.assertEqual(source.formats[-1].format_id, "yt:18")
         self.assertEqual(detect_platform("https://drive.google.com/uc?id=example"), "google_drive")
         self.assertEqual(detect_platform("https://stream.example/video.m3u8"), "hls_dash")
