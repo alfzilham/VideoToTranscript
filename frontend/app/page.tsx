@@ -9,8 +9,8 @@ import { API_URL, checkedResponse } from "@/lib/api";
 import type { Model, StatusResponse, TranscriptResponse } from "@/lib/api";
 
 type InputPayload =
-  | { mode: "url"; url: string; model: Model; language: string | null }
-  | { mode: "upload"; file: File; model: Model; language: string | null };
+  | { mode: "url"; url: string; model: Model; language: string | null; wordTimestamps: boolean; startSeconds: number | null; endSeconds: number | null }
+  | { mode: "upload"; file: File; model: Model; language: string | null; wordTimestamps: boolean; startSeconds: number | null; endSeconds: number | null };
 
 export default function Home() {
   const [jobId, setJobId] = useState<string | null>(null);
@@ -42,13 +42,18 @@ export default function Home() {
         response = await fetch(`${API_URL}/api/process/url`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: input.url, model: input.model, language: input.language }),
+          body: JSON.stringify({ url: input.url, model: input.model, language: input.language, word_timestamps: input.wordTimestamps, start_seconds: input.startSeconds, end_seconds: input.endSeconds }),
         });
       } else {
         const formData = new FormData();
         formData.append("file", input.file);
         formData.append("model", input.model);
         if (input.language) formData.append("language", input.language);
+        formData.append("word_timestamps", String(input.wordTimestamps));
+        if (input.startSeconds !== null && input.endSeconds !== null) {
+          formData.append("start_seconds", String(input.startSeconds));
+          formData.append("end_seconds", String(input.endSeconds));
+        }
         response = await fetch(`${API_URL}/api/process/upload`, { method: "POST", body: formData });
       }
       const data = await checkedResponse<{ job_id: string }>(response);
@@ -88,7 +93,7 @@ export default function Home() {
             await fetch(`${API_URL}/api/result/${encodeURIComponent(jobId!)}`, { signal: controller.signal, cache: "no-store" })
           );
           if (!live) return;
-          setResult(final);
+          setResult({ ...final, job_id: jobId!, status: "done" });
           setJobId(null);
           window.localStorage.removeItem("vtt:transcription:jobId");
           return;
