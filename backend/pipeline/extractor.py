@@ -12,13 +12,22 @@ class ExtractionFailure(RuntimeError):
     """Audio could not be extracted from the selected media."""
 
 
-def extract_audio(source: Path, destination: Path, cancel_event: Event | None = None) -> Path:
-    """Run cancellable ffmpeg without a shell, producing 16 kHz mono PCM WAV."""
-    cmd = [
-        "ffmpeg", "-hide_banner", "-nostdin", "-loglevel", "error", "-y",
-        "-i", str(source), "-vn", "-ac", "1", "-ar", "16000",
+def extract_audio(
+    source: Path, destination: Path, cancel_event: Event | None = None,
+    start_seconds: float | None = None, end_seconds: float | None = None,
+) -> Path:
+    """Run cancellable ffmpeg to produce 16 kHz mono PCM, optionally for one source range."""
+    cmd = ["ffmpeg", "-hide_banner", "-nostdin", "-loglevel", "error", "-y"]
+    # Input seeking avoids decoding the entire source when a local clip is selected.
+    if start_seconds is not None:
+        cmd.extend(["-ss", str(start_seconds)])
+    cmd.extend(["-i", str(source)])
+    if start_seconds is not None and end_seconds is not None:
+        cmd.extend(["-t", str(end_seconds - start_seconds)])
+    cmd.extend([
+        "-vn", "-ac", "1", "-ar", "16000",
         "-c:a", "pcm_s16le", str(destination),
-    ]
+    ])
     try:
         with tempfile.TemporaryFile() as error_log:
             process = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=error_log)
