@@ -1,0 +1,24 @@
+{
+  "name": "status_done",
+  "endpoint": "GET /api/status/{id}",
+  "request": {
+    "path": "/api/status/ea7d095f-e215-4f38-b8a6-5be712ffb411"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "221"
+  },
+  "body": {
+    "job_id": "ea7d095f-e215-4f38-b8a6-5be712ffb411",
+    "status": "done",
+    "progress": 100,
+    "error_message": null,
+    "pipeline": "transcription",
+    "stage": "done",
+    "queue_position": null,
+    "worker_available": true,
+    "updated_at": 1798792348.8182144
+  },
+  "known_bug": null
+}

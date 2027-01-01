@@ -1,0 +1,24 @@
+{
+  "name": "status_queued",
+  "endpoint": "GET /api/status/{id}",
+  "request": {
+    "path": "/api/status/bfaa0ccf-937c-4342-89d0-6d114ad57092"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "224"
+  },
+  "body": {
+    "job_id": "bfaa0ccf-937c-4342-89d0-6d114ad57092",
+    "status": "queued",
+    "progress": 0,
+    "error_message": null,
+    "pipeline": "transcription",
+    "stage": "extracting",
+    "queue_position": 1,
+    "worker_available": false,
+    "updated_at": 1798792349.256025
+  },
+  "known_bug": null
+}

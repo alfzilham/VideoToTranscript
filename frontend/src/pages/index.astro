@@ -1,0 +1,59 @@
+---
+import ErrorBox from "../views/components/ErrorBox.astro";
+import PageHeader from "../views/components/PageHeader.astro";
+import ProgressPanel from "../views/components/ProgressPanel.astro";
+import SetupPanel from "../views/components/SetupPanel.astro";
+import SourceForm from "../views/components/SourceForm.astro";
+import Base from "../views/layouts/Base.astro";
+---
+
+<Base title="Video to Transcript">
+  <PageHeader
+    eyebrow="LOCAL WORKSPACE / SPEECH-TO-TEXT"
+    title="Video to Transcript"
+    intro="Ubah video menjadi teks bertimestamp, langsung siap digunakan sebagai konteks percakapan AI."
+    meta={["100% diproses di perangkat Anda", "CPU / GPU"]}
+  />
+  <SourceForm />
+  <ProgressPanel label="Status pemrosesan">
+    <p class="helper">Persentase adalah perkiraan per tahap. Transkripsi video panjang dapat memerlukan waktu cukup lama.</p>
+    <button type="button" class="secondary-button cancel-button" id="cancel" hidden>Batalkan</button>
+  </ProgressPanel>
+  <ErrorBox />
+  <section class="panel history-panel" id="batch-panel" aria-labelledby="batch-heading" hidden>
+    <h2 id="batch-heading" class="section-title">Antrean file</h2>
+    <ul class="history-list" id="batch-list" aria-live="polite"></ul>
+  </section>
+  <section class="panel result-panel" id="result-panel" aria-labelledby="result-heading" hidden>
+    <div class="result-heading-row">
+      <div>
+        <h2 id="result-heading" class="section-title">Hasil transcript</h2>
+        <p class="section-note">Format timestamp siap ditempel sebagai konteks AI.</p>
+      </div>
+      <span class="result-tag">.txt</span>
+    </div>
+    <pre class="transcript-output" id="transcript" tabindex="0" aria-label="Teks transcript"></pre>
+    <div class="result-actions">
+      <button type="button" class="primary-button" id="copy">Copy to Clipboard</button>
+      <button type="button" class="secondary-button" id="download-text">Download as .txt</button>
+      <a class="secondary-button action-link" id="download-srt" download>Download .srt</a>
+      <a class="secondary-button action-link" id="download-vtt" download>Download .vtt</a>
+      <button type="button" class="secondary-button" id="download-words" hidden>Download word JSON</button>
+    </div>
+  </section>
+  <section class="empty-result" id="empty-result" aria-label="Hasil transcript belum tersedia" hidden>
+    <span class="empty-symbol" aria-hidden="true">[ 00:00:00 ]</span>
+    <p>Transcript Anda akan muncul di sini setelah video diproses.</p>
+  </section>
+  <section class="panel history-panel" aria-labelledby="history-heading">
+    <h2 id="history-heading" class="section-title">Riwayat transcript</h2>
+    <p class="section-note">Tersimpan di perangkat ini sampai Anda menghapusnya.</p>
+    <p class="helper history-empty" id="history-empty">Belum ada transcript.</p>
+    <ul class="history-list" id="history-list"></ul>
+  </section>
+  <SetupPanel />
+</Base>
+
+<script>
+  import "../controllers/transcribe.ts";
+</script>

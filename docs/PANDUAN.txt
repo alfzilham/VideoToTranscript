@@ -1,0 +1,20 @@
+Video to Transcript - panduan singkat (Windows 10/11, 64-bit)
+
+1. Ekstrak seluruh isi zip ke folder yang bisa Anda tulisi (misalnya Dokumen).
+2. Klik dua kali vtt.exe. Peramban akan terbuka di http://127.0.0.1:8000
+   Jika Windows SmartScreen muncul: "More info" lalu "Run anyway"
+   (program ini belum ditandatangani secara digital).
+3. Biarkan jendela hitam tetap terbuka selama memakai aplikasi.
+
+Saat pertama dipakai, aplikasi mengunduh FFmpeg, yt-dlp, Deno, dan model
+suara (small 465 MB, medium 1,4 GB) dari sumber resminya dan memeriksa
+checksum-nya. Koneksi internet diperlukan untuk itu saja; transkripsi
+berjalan di komputer Anda.
+
+Pengaturan opsional: salin .env.example menjadi .env.
+Hasil unduhan video tersimpan di folder "downloads" di samping vtt.exe.
+Transkrip, model, dan pengaturan tersimpan di
+%USERPROFILE%\.video-to-transcript
+
+Memperbarui: ekstrak versi baru ke folder lain, lalu pindahkan folder
+"downloads" dan berkas .env Anda.

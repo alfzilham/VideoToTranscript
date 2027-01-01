@@ -1,0 +1,20 @@
+{
+  "name": "inspect_invalid_url",
+  "endpoint": "POST /api/downloader/inspect",
+  "request": {
+    "path": "/api/downloader/inspect",
+    "json": {
+      "url": "ftp://example.com/a.mp4"
+    }
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "60",
+    "x-error-code": "INVALID_URL"
+  },
+  "body": {
+    "detail": "Gunakan URL HTTP/HTTPS publik tanpa kredensial."
+  },
+  "known_bug": null
+}

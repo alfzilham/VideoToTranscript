@@ -1,0 +1,14 @@
+{
+  "name": "history_empty",
+  "endpoint": "GET /api/downloader/history",
+  "request": {
+    "path": "/api/downloader/history"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "2"
+  },
+  "body": [],
+  "known_bug": null
+}

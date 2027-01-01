@@ -1,0 +1,53 @@
+{
+  "name": "worker_status_busy",
+  "endpoint": "GET /api/worker/status",
+  "request": {
+    "path": "/api/worker/status"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "722"
+  },
+  "body": {
+    "transcription": {
+      "pipeline": "transcription",
+      "concurrency": 1,
+      "worker_available": false,
+      "active_job": {
+        "job_id": "2c3973b8-783e-4b38-9845-d2273fa76a1a",
+        "status": "transcribing",
+        "stage": "transcribing",
+        "progress": 55,
+        "queue_position": 0,
+        "created_at": 1798792349.1595395,
+        "updated_at": 1798792349.2098868,
+        "error_message": null,
+        "pipeline": "transcription"
+      },
+      "queue": [
+        {
+          "job_id": "bfaa0ccf-937c-4342-89d0-6d114ad57092",
+          "status": "queued",
+          "stage": "extracting",
+          "progress": 0,
+          "queue_position": 1,
+          "created_at": 1798792349.2229295,
+          "updated_at": 1798792349.256025,
+          "error_message": null,
+          "pipeline": "transcription"
+        }
+      ],
+      "queue_length": 1
+    },
+    "download": {
+      "pipeline": "download",
+      "concurrency": 1,
+      "worker_available": true,
+      "active_job": null,
+      "queue": [],
+      "queue_length": 0
+    }
+  },
+  "known_bug": null
+}

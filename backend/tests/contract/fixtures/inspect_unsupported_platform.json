@@ -1,0 +1,27 @@
+{
+  "name": "inspect_unsupported_platform",
+  "endpoint": "POST /api/downloader/inspect",
+  "request": {
+    "path": "/api/downloader/inspect",
+    "json": {
+      "url": "https://whop.com/some-course"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "321"
+  },
+  "body": {
+    "inspection_id": "72164bb7-a896-43e4-bb86-64fecb9c717e",
+    "platform": "whop",
+    "title": null,
+    "duration_seconds": null,
+    "thumbnail_url": null,
+    "download_available": false,
+    "formats": [],
+    "recommended_format_id": null,
+    "message": "Whop dikenali, tetapi file Content Library memerlukan alur resmi dan otorisasi pemilik yang belum tersedia."
+  },
+  "known_bug": null
+}

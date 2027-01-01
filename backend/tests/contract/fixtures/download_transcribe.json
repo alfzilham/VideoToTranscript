@@ -1,0 +1,19 @@
+{
+  "name": "download_transcribe",
+  "endpoint": "POST /api/downloader/transcribe/{id}",
+  "request": {
+    "path": "/api/downloader/transcribe/8b59ca72-de70-464e-bad9-40815a055c58",
+    "json": {
+      "model": "small"
+    }
+  },
+  "status": 202,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "49"
+  },
+  "body": {
+    "job_id": "f5487b0c-359c-49cb-9b40-7baae27acdeb"
+  },
+  "known_bug": null
+}

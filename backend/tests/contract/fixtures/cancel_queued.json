@@ -1,0 +1,17 @@
+{
+  "name": "cancel_queued",
+  "endpoint": "POST /api/jobs/{id}/cancel",
+  "request": {
+    "path": "/api/jobs/bfaa0ccf-937c-4342-89d0-6d114ad57092/cancel"
+  },
+  "status": 202,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "70"
+  },
+  "body": {
+    "job_id": "bfaa0ccf-937c-4342-89d0-6d114ad57092",
+    "status": "cancelled"
+  },
+  "known_bug": null
+}

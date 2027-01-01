@@ -1,0 +1,16 @@
+{
+  "name": "job_unknown",
+  "endpoint": "GET /api/jobs/{id}",
+  "request": {
+    "path": "/api/jobs/00000000-0000-4000-8000-000000000000"
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "64"
+  },
+  "body": {
+    "detail": "Job tidak ditemukan (server mungkin telah restart)."
+  },
+  "known_bug": null
+}

@@ -1,0 +1,17 @@
+{
+  "name": "download_result_unknown",
+  "endpoint": "GET /api/downloader/result/{id}",
+  "request": {
+    "path": "/api/downloader/result/00000000-0000-4000-8000-000000000000"
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "43",
+    "x-error-code": "JOB_NOT_FOUND"
+  },
+  "body": {
+    "detail": "Hasil unduhan tidak ditemukan."
+  },
+  "known_bug": null
+}

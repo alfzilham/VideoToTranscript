@@ -1,0 +1,17 @@
+{
+  "name": "download_cancel_terminal",
+  "endpoint": "POST /api/downloader/cancel/{id}",
+  "request": {
+    "path": "/api/downloader/cancel/8b59ca72-de70-464e-bad9-40815a055c58"
+  },
+  "status": 409,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "58",
+    "x-error-code": "CANCELLED"
+  },
+  "body": {
+    "detail": "Job sudah selesai dan tidak dapat dibatalkan."
+  },
+  "known_bug": null
+}

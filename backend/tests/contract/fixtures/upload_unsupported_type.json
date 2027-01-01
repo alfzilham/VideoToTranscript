@@ -1,0 +1,24 @@
+{
+  "name": "upload_unsupported_type",
+  "endpoint": "POST /api/process/upload",
+  "request": {
+    "path": "/api/process/upload",
+    "form": {
+      "model": "small",
+      "language": "en"
+    },
+    "file": {
+      "name": "notes.txt",
+      "size": 4
+    }
+  },
+  "status": 415,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "79"
+  },
+  "body": {
+    "detail": "Format tidak didukung. Gunakan MP4, MKV, MOV, WEBM, MP3, atau WAV."
+  },
+  "known_bug": null
+}

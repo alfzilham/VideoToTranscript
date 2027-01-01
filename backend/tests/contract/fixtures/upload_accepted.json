@@ -1,0 +1,25 @@
+{
+  "name": "upload_accepted",
+  "endpoint": "POST /api/process/upload",
+  "request": {
+    "path": "/api/process/upload",
+    "form": {
+      "model": "small",
+      "language": "en",
+      "word_timestamps": "true"
+    },
+    "file": {
+      "name": "speech.wav",
+      "size": 252978
+    }
+  },
+  "status": 202,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "49"
+  },
+  "body": {
+    "job_id": "ea7d095f-e215-4f38-b8a6-5be712ffb411"
+  },
+  "known_bug": null
+}

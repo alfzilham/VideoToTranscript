@@ -1,0 +1,24 @@
+{
+  "name": "upload_bad_model",
+  "endpoint": "POST /api/process/upload",
+  "request": {
+    "path": "/api/process/upload",
+    "form": {
+      "model": "huge",
+      "language": "en"
+    },
+    "file": {
+      "name": "speech.wav",
+      "size": 252978
+    }
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "47"
+  },
+  "body": {
+    "detail": "Model harus 'small' atau 'medium'."
+  },
+  "known_bug": null
+}

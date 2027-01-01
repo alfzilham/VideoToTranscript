@@ -1,0 +1,112 @@
+{
+  "name": "inspect_youtube",
+  "endpoint": "POST /api/downloader/inspect",
+  "request": {
+    "path": "/api/downloader/inspect",
+    "json": {
+      "url": "https://www.youtube.com/watch?v=jNQXAC9IVRw"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "2169"
+  },
+  "body": {
+    "inspection_id": "919f64c3-de21-4af9-8769-c36e7e3a26d2",
+    "platform": "youtube",
+    "title": "Me at the zoo",
+    "duration_seconds": 19.0,
+    "thumbnail_url": "https://i.ytimg.com/vi/jNQXAC9IVRw/mqdefault.jpg?sqp=-oaymwEmCMACELQB8quKqQMa8AEB-AG-AoAC8AGKAgwIABABGFUgWShlMA8=&rs=AOn4CLBRVpapZEM7Lkg18qfB9zqpZTRA8Q",
+    "download_available": true,
+    "formats": [
+      {
+        "format_id": "yt:133",
+        "label": "320×240 · avc1.4D400C · MP4 + audio stream-copy",
+        "width": 320,
+        "height": 240,
+        "fps": 15.0,
+        "video_codec": "avc1.4D400C",
+        "video_bitrate_bps": 183848,
+        "manifest_bandwidth_bps": null,
+        "audio_codec": "opus",
+        "container": "mkv",
+        "estimated_size_bytes": 688508,
+        "native_original": true
+      },
+      {
+        "format_id": "yt:134",
+        "label": "320×240 · avc1.4D400C · MP4 + audio stream-copy",
+        "width": 320,
+        "height": 240,
+        "fps": 15.0,
+        "video_codec": "avc1.4D400C",
+        "video_bitrate_bps": 150749,
+        "manifest_bandwidth_bps": null,
+        "audio_codec": "opus",
+        "container": "mkv",
+        "estimated_size_bytes": 577806,
+        "native_original": true
+      },
+      {
+        "format_id": "yt:242",
+        "label": "320×240 · vp9 · WEBM + audio stream-copy",
+        "width": 320,
+        "height": 240,
+        "fps": 15.0,
+        "video_codec": "vp9",
+        "video_bitrate_bps": 139537,
+        "manifest_bandwidth_bps": null,
+        "audio_codec": "opus",
+        "container": "mkv",
+        "estimated_size_bytes": 548507,
+        "native_original": true
+      },
+      {
+        "format_id": "yt:395",
+        "label": "320×240 · av01.0.00M.08.0.110.05.01.06.0 · MP4 + audio stream-copy",
+        "width": 320,
+        "height": 240,
+        "fps": 15.0,
+        "video_codec": "av01.0.00M.08.0.110.05.01.06.0",
+        "video_bitrate_bps": 105337,
+        "manifest_bandwidth_bps": null,
+        "audio_codec": "opus",
+        "container": "mkv",
+        "estimated_size_bytes": 479206,
+        "native_original": true
+      },
+      {
+        "format_id": "yt:160",
+        "label": "192×144 · avc1.4D400B · MP4 + audio stream-copy",
+        "width": 192,
+        "height": 144,
+        "fps": 15.0,
+        "video_codec": "avc1.4D400B",
+        "video_bitrate_bps": 83327,
+        "manifest_bandwidth_bps": null,
+        "audio_codec": "opus",
+        "container": "mkv",
+        "estimated_size_bytes": 450705,
+        "native_original": true
+      },
+      {
+        "format_id": "yt:278",
+        "label": "192×144 · vp9 · WEBM + audio stream-copy",
+        "width": 192,
+        "height": 144,
+        "fps": 15.0,
+        "video_codec": "vp9",
+        "video_bitrate_bps": 81831,
+        "manifest_bandwidth_bps": null,
+        "audio_codec": "opus",
+        "container": "mkv",
+        "estimated_size_bytes": 440719,
+        "native_original": true
+      }
+    ],
+    "recommended_format_id": "yt:133",
+    "message": null
+  },
+  "known_bug": null
+}

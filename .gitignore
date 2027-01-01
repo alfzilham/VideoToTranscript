@@ -44,9 +44,7 @@ desktop.ini
 # Agents
 graphify-out/
 .claude/
-.python-version
-main.py
-!backend/main.py
-pyproject.toml
-uv.lock
-.venv
+
+# Rust
+backend/target/
+.astro/

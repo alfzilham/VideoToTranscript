@@ -1,0 +1,17 @@
+{
+  "name": "cancel_active",
+  "endpoint": "POST /api/jobs/{id}/cancel",
+  "request": {
+    "path": "/api/jobs/2c3973b8-783e-4b38-9845-d2273fa76a1a/cancel"
+  },
+  "status": 202,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "71"
+  },
+  "body": {
+    "job_id": "2c3973b8-783e-4b38-9845-d2273fa76a1a",
+    "status": "cancelling"
+  },
+  "known_bug": null
+}

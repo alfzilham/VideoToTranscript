@@ -1,0 +1,20 @@
+{
+  "name": "inspect_private_address",
+  "endpoint": "POST /api/downloader/inspect",
+  "request": {
+    "path": "/api/downloader/inspect",
+    "json": {
+      "url": "http://127.0.0.1/a.mp4"
+    }
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "66",
+    "x-error-code": "INVALID_URL"
+  },
+  "body": {
+    "detail": "Alamat privat atau jaringan internal tidak diizinkan."
+  },
+  "known_bug": null
+}

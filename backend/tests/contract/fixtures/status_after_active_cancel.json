@@ -1,0 +1,24 @@
+{
+  "name": "status_after_active_cancel",
+  "endpoint": "GET /api/status/{id}",
+  "request": {
+    "path": "/api/status/2c3973b8-783e-4b38-9845-d2273fa76a1a"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "266"
+  },
+  "body": {
+    "job_id": "2c3973b8-783e-4b38-9845-d2273fa76a1a",
+    "status": "error",
+    "progress": 55,
+    "error_message": "Transkripsi gagal: Job dibatalkan oleh client.",
+    "pipeline": "transcription",
+    "stage": "error",
+    "queue_position": null,
+    "worker_available": true,
+    "updated_at": 1798792486.5420136
+  },
+  "known_bug": "B1"
+}

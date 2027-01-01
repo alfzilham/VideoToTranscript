@@ -1,0 +1,24 @@
+{
+  "name": "upload_bad_language",
+  "endpoint": "POST /api/process/upload",
+  "request": {
+    "path": "/api/process/upload",
+    "form": {
+      "model": "small",
+      "language": "zz"
+    },
+    "file": {
+      "name": "speech.wav",
+      "size": 252978
+    }
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "53"
+  },
+  "body": {
+    "detail": "Kode bahasa tidak didukung oleh Whisper."
+  },
+  "known_bug": null
+}
