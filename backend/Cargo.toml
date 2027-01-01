@@ -1,0 +1,31 @@
+[package]
+name = "vtt-backend"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[features]
+default = ["vulkan"]
+vulkan = ["whisper-rs/vulkan"]
+
+[dependencies]
+axum = { version = "0.8", features = ["multipart"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "io-util", "signal", "net"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.37", features = ["bundled"] }
+uuid = { version = "1", features = ["v4"] }
+tower-http = { version = "0.6", features = ["cors"] }
+url = "2"
+whisper-rs = "0.16"
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
+
+# whisper.cpp is unusably slow unoptimised.
+[profile.dev.package.whisper-rs-sys]
+opt-level = 3
+
+[profile.release]
+lto = "thin"

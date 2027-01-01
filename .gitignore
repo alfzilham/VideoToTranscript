@@ -51,3 +51,6 @@ main.py
 pyproject.toml
 uv.lock
 .venv
+
+# Rust
+backend/target/
