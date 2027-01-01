@@ -13,13 +13,20 @@ use tower_http::{cors::CorsLayer, services::ServeDir};
 
 use crate::{
     config::Config,
-    controllers::{downloader, jobs, process},
+    controllers::{downloader, jobs, process, system},
     models::store::JobStore,
     services::{
-        downloader::{jobs::DownloadManager, Downloader},
+        components::{catalogue, Components},
+        device,
+        downloader::{
+            jobs::DownloadManager,
+            net::{Fetcher, Guard},
+            Downloader,
+        },
         language::LANGUAGES,
         queue::Queue,
         security::is_allowed_request,
+        settings::Settings,
     },
     views::error::ApiError,
 };
@@ -32,6 +39,8 @@ pub struct AppState {
     pub downloader: Arc<dyn Downloader>,
     pub downloads: DownloadManager,
     pub inspections: downloader::Inspections,
+    pub components: Arc<Components>,
+    pub settings: Arc<Settings>,
 }
 
 impl AppState {
@@ -42,6 +51,15 @@ impl AppState {
         downloader: Arc<dyn Downloader>,
     ) -> Self {
         let downloads = DownloadManager::new(&config, downloader.clone());
+        let components = Arc::new(Components::new(
+            config.data_dir.join("components"),
+            catalogue(&config),
+            Fetcher::new(Guard::public()),
+        ));
+        let settings = Arc::new(Settings::load(
+            config.data_dir.join("settings.json"),
+            device::list(),
+        ));
         Self {
             config,
             store,
@@ -49,6 +67,8 @@ impl AppState {
             downloader,
             downloads,
             inspections: Default::default(),
+            components,
+            settings,
         }
     }
 }
@@ -110,6 +130,10 @@ pub fn app(state: AppState) -> Router {
             "/api/transcription/languages",
             get(|| async { Json(serde_json::json!({ "languages": &LANGUAGES[..] })) }),
         )
+        .route("/api/system", get(system::status))
+        .route("/api/system/device", post(system::device))
+        .route("/api/system/components/{key}", post(system::download))
+        .route("/api/system/ytdlp/update", post(system::update_ytdlp))
         .nest("/api/downloader", downloader_routes())
         // Everything else is a page or asset of the built frontend.
         .fallback_service(ServeDir::new(&state.config.frontend_dir))

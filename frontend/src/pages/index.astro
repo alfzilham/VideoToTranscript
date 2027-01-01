@@ -2,6 +2,7 @@
 import ErrorBox from "../views/components/ErrorBox.astro";
 import PageHeader from "../views/components/PageHeader.astro";
 import ProgressPanel from "../views/components/ProgressPanel.astro";
+import SetupPanel from "../views/components/SetupPanel.astro";
 import SourceForm from "../views/components/SourceForm.astro";
 import Base from "../views/layouts/Base.astro";
 ---
@@ -50,6 +51,7 @@ import Base from "../views/layouts/Base.astro";
     <p class="helper history-empty" id="history-empty">Belum ada transcript.</p>
     <ul class="history-list" id="history-list"></ul>
   </section>
+  <SetupPanel />
 </Base>
 
 <script>

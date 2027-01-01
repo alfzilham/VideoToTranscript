@@ -32,6 +32,20 @@ pub struct TranscribeOptions {
 
 /// Errors are user-facing messages.
 pub trait Engine: Send + Sync {
+    /// True when `prepare` would have to download something for this job.
+    fn needs_download(&self, _model: &str, _vad: bool) -> bool {
+        false
+    }
+    /// Fetch what the job needs; `progress` is the download's own percentage.
+    fn prepare(
+        &self,
+        _model: &str,
+        _vad: bool,
+        _cancel: &CancelToken,
+        _progress: &Progress,
+    ) -> Result<(), String> {
+        Ok(())
+    }
     /// The video's own timed text and title, or `None` to listen to it instead.
     fn subtitles(
         &self,

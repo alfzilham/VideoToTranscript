@@ -6,6 +6,7 @@ import { queueLabel, transcriptionState } from "../models/status.ts";
 import { addToBatch, clearBatch, startBatch } from "./batch.ts";
 import { $, fillLanguages, listRow, message, saveFile, setProgress, showError, store, textButton } from "./dom.ts";
 import { poll } from "./poll.ts";
+import { startSetup } from "./setup.ts";
 
 const JOB_KEY = "vtt:transcription:jobId";
 
@@ -291,6 +292,7 @@ $("cancel").addEventListener("click", async () => {
 setMode("url");
 startBatch({ show: (id) => void open(id), changed: () => void loadHistory() });
 void loadHistory();
+startSetup();
 void fillLanguages($("transcription-language"), async () => (await api<{ languages: string[] }>("/api/transcription/languages")).languages, languageLabel);
 const saved = store.get(JOB_KEY);
 if (saved) watch(saved);

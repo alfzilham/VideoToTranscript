@@ -6,6 +6,13 @@ export interface TranscriptionStatus {
   queue_position?: number | null;
 }
 
+export interface SystemStatus {
+  components: { key: string; label: string; size: number; present: boolean; progress: number | null; error: string | null }[];
+  gpus: { index: number; name: string }[];
+  device: string;
+  selected: string;
+}
+
 export interface HistoryItem {
   job_id: string;
   filename_suggestion: string;

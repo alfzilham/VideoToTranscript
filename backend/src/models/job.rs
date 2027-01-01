@@ -10,6 +10,8 @@ use crate::services::formatter::Segment;
 pub enum JobStatus {
     #[default]
     Queued,
+    /// Fetching a missing model or program.
+    Preparing,
     Downloading,
     Extracting,
     Transcribing,
@@ -24,6 +26,7 @@ impl JobStatus {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Queued => "queued",
+            Self::Preparing => "preparing",
             Self::Downloading => "downloading",
             Self::Extracting => "extracting",
             Self::Transcribing => "transcribing",
@@ -38,6 +41,7 @@ impl JobStatus {
     pub fn parse(value: &str) -> Self {
         match value {
             "queued" => Self::Queued,
+            "preparing" => Self::Preparing,
             "downloading" => Self::Downloading,
             "extracting" => Self::Extracting,
             "transcribing" => Self::Transcribing,

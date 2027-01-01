@@ -10,7 +10,7 @@ use rusqlite::{params, Connection, OptionalExtension, Row};
 use super::job::{Job, JobStatus, Payload, Word};
 use crate::services::formatter::Segment;
 
-const ACTIVE: &str = "('downloading','extracting','transcribing','cancelling')";
+const ACTIVE: &str = "('preparing','downloading','extracting','transcribing','cancelling')";
 const TERMINAL: &str = "('done','error','cancelled','interrupted')";
 
 pub enum Outcome {
