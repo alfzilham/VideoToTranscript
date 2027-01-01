@@ -3,6 +3,14 @@ export interface TranscriptionStatus {
   status: string;
   progress: number | null;
   error_message: string | null;
+  queue_position?: number | null;
+}
+
+export interface HistoryItem {
+  job_id: string;
+  filename_suggestion: string;
+  model: string;
+  created_at: number;
 }
 
 export interface WordTimestamp {
@@ -55,6 +63,7 @@ export interface DownloadStatus {
   speed_bytes_per_second: number | null;
   eta_seconds: number | null;
   error_message: string | null;
+  queue_position?: number | null;
 }
 
 export interface DownloadResult {

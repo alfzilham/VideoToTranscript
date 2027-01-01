@@ -1,9 +1,10 @@
 //! Transcript text and output file names.
 use crate::models::job::Word;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Segment {
     pub start: f64,
+    pub end: f64,
     pub text: String,
     pub words: Vec<Word>,
 }
@@ -26,6 +27,61 @@ pub fn format_segments(segments: &[Segment]) -> String {
         .map(|s| format!("[{}] {}", format_timestamp(s.start), s.text.trim()))
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+/// Text on one line, without the arrow that separates cue times.
+fn cues(segments: &[Segment]) -> impl Iterator<Item = (&Segment, String)> {
+    segments.iter().filter_map(|segment| {
+        let text = segment
+            .text
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .replace("-->", "->");
+        (!text.is_empty()).then_some((segment, text))
+    })
+}
+
+fn cue_time(seconds: f64, separator: char) -> String {
+    let millis = (seconds.max(0.0) * 1000.0).round() as u64;
+    format!(
+        "{}{separator}{:03}",
+        format_timestamp((millis / 1000) as f64),
+        millis % 1000
+    )
+}
+
+fn cue_range(segment: &Segment, separator: char) -> String {
+    let end = segment.end.max(segment.start);
+    format!(
+        "{} --> {}",
+        cue_time(segment.start, separator),
+        cue_time(end, separator)
+    )
+}
+
+pub fn to_srt(segments: &[Segment]) -> String {
+    cues(segments)
+        .enumerate()
+        .map(|(index, (segment, text))| {
+            format!("{}\n{}\n{text}\n", index + 1, cue_range(segment, ','))
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+pub fn to_vtt(segments: &[Segment]) -> String {
+    let body = cues(segments)
+        .map(|(segment, text)| {
+            let text = text
+                .replace('&', "&amp;")
+                .replace('<', "&lt;")
+                .replace('>', "&gt;");
+            format!("{}\n{text}\n", cue_range(segment, '.'))
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    format!("WEBVTT\n\n{body}")
 }
 
 /// A portable, non-empty `.txt` name derived from a media title.

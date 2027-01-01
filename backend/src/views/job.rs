@@ -60,3 +60,11 @@ pub fn export(job: &Job, transcript: &str, filename: &str) -> Value {
     value["status"] = json!(job.status);
     value
 }
+
+/// A finished transcript in the history list.
+pub fn history(job: &Job, model: &str) -> Value {
+    json!({
+        "job_id": job.id, "filename_suggestion": job.filename_suggestion, "model": model,
+        "created_at": job.created_at, "updated_at": job.updated_at,
+    })
+}

@@ -65,6 +65,7 @@ fn done_stores_transcript_and_full_progress() {
         .finish(
             &id,
             Outcome::Done {
+                segments: Vec::new(),
                 transcript: "[00:00:00] hi".into(),
                 words: None,
                 filename: "a.txt".into(),

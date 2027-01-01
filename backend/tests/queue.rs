@@ -18,7 +18,7 @@ fn setup(mode: Mode) -> (Arc<JobStore>, Queue, std::path::PathBuf) {
 }
 
 fn upload(root: &Path) -> Payload {
-    let workdir = root.join(uuid::Uuid::new_v4().to_string());
+    let workdir = root.join(format!("vtt-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&workdir).unwrap();
     let source = workdir.join("source.wav");
     std::fs::write(&source, b"x").unwrap();

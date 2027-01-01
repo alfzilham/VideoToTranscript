@@ -49,6 +49,8 @@ impl Drop for WorkDir {
 
 /// Options shared by every way of starting a job.
 pub struct Options {
+    vad: bool,
+    subtitles: bool,
     model: String,
     language: Option<String>,
     word_timestamps: bool,
@@ -97,6 +99,8 @@ impl Options {
             word_timestamps: self.word_timestamps,
             start_seconds: self.start_seconds,
             end_seconds: self.end_seconds,
+            vad: self.vad,
+            subtitles: self.subtitles,
         }
     }
 }
@@ -117,6 +121,10 @@ pub struct Request {
     word_timestamps: bool,
     start_seconds: Option<f64>,
     end_seconds: Option<f64>,
+    #[serde(default)]
+    vad: bool,
+    #[serde(default)]
+    subtitles: bool,
 }
 
 impl Request {
@@ -127,6 +135,8 @@ impl Request {
             word_timestamps: self.word_timestamps,
             start_seconds: self.start_seconds,
             end_seconds: self.end_seconds,
+            vad: self.vad,
+            subtitles: self.subtitles,
         }
     }
 }
@@ -195,6 +205,8 @@ pub async fn upload(State(state): State<AppState>, mut form: Multipart) -> Accep
         word_timestamps: false,
         start_seconds: None,
         end_seconds: None,
+        vad: false,
+        subtitles: false,
     };
     let mut upload: Option<Upload> = None;
 
@@ -248,6 +260,12 @@ pub async fn upload(State(state): State<AppState>, mut form: Multipart) -> Accep
         match name.as_str() {
             "model" => options.model = value,
             "language" => options.language = Some(value),
+            "vad" => {
+                options.vad = matches!(
+                    value.to_ascii_lowercase().as_str(),
+                    "true" | "1" | "on" | "yes"
+                )
+            }
             "word_timestamps" => {
                 options.word_timestamps = match value.to_ascii_lowercase().as_str() {
                     "true" | "1" | "on" | "yes" => true,

@@ -3,6 +3,8 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+use crate::services::formatter::Segment;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum JobStatus {
@@ -76,6 +78,10 @@ pub struct Payload {
     pub word_timestamps: bool,
     pub start_seconds: Option<f64>,
     pub end_seconds: Option<f64>,
+    /// Skip silence before recognition.
+    pub vad: bool,
+    /// Use the video's own subtitles when it has them.
+    pub subtitles: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -88,6 +94,8 @@ pub struct Job {
     pub transcript: Option<String>,
     pub words: Option<Vec<Word>>,
     pub filename_suggestion: Option<String>,
+    /// Timed text for subtitle export.
+    pub segments: Option<Vec<Segment>>,
     pub created_at: f64,
     pub updated_at: f64,
     /// 0 for the running job, 1.. while waiting, none once finished.

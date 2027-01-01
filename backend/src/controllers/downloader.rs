@@ -14,7 +14,6 @@ use axum::{
     response::{IntoResponse, Response},
     Json,
 };
-use percent_encoding::{utf8_percent_encode, AsciiSet, NON_ALPHANUMERIC};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use tokio::io::{AsyncReadExt, AsyncSeekExt};
@@ -23,8 +22,8 @@ use tokio_util::io::ReaderStream;
 use super::process::{self, Options};
 use crate::{
     routes::AppState,
-    services::downloader::{system, DownloadError, Source},
-    views::{download as view, error::ApiError},
+    services::downloader::{jobs::DeleteError, system, DownloadError, Source},
+    views::{disposition, download as view, error::ApiError},
 };
 
 const WHOP: &str = "Whop dikenali, tetapi file Content Library memerlukan alur resmi dan otorisasi pemilik yang belum tersedia.";
@@ -316,18 +315,6 @@ fn media_type(path: &std::path::Path) -> &'static str {
     }
 }
 
-/// Everything but the characters Python's `quote` leaves alone.
-const FILENAME: &AsciiSet = &NON_ALPHANUMERIC
-    .remove(b'_')
-    .remove(b'.')
-    .remove(b'-')
-    .remove(b'~')
-    .remove(b'/');
-
-fn encoded(name: &str) -> String {
-    utf8_percent_encode(name, FILENAME).to_string()
-}
-
 /// Stream `length` bytes of the file from `start`.
 async fn stream(
     path: &std::path::Path,
@@ -367,12 +354,7 @@ pub async fn file(
 ) -> Result<Response, Failure> {
     let (path, manifest) = finished_file(&state, &id)?;
     let name = manifest["filename"].as_str().unwrap_or("video");
-    let encoded = encoded(name);
-    let disposition = if encoded == name {
-        format!("attachment; filename=\"{name}\"")
-    } else {
-        format!("attachment; filename*=utf-8''{encoded}")
-    };
+    let disposition = disposition::attachment(name);
     let size = size_of(&path).await?;
     stream(
         &path,
@@ -414,7 +396,7 @@ pub async fn preview(
         .get(header::RANGE)
         .map(|v| v.to_str().ok().and_then(|v| byte_range(v, size)));
     let disposition = match manifest["filename"].as_str() {
-        Some(name) => format!("inline; filename*=UTF-8''{}", encoded(name)),
+        Some(name) => format!("inline; filename*=UTF-8''{}", disposition::encoded(name)),
         None => "inline".into(),
     };
     let mut reply = vec![(header::CONTENT_DISPOSITION, disposition)];
@@ -495,4 +477,18 @@ pub async fn transcribe(
         .ok_or_else(|| missing("File video hasil tidak tersedia."))?;
     let title = manifest["filename"].as_str().unwrap_or("video").to_string();
     Ok(process::submit_file(&state, options, source, title)?)
+}
+
+pub async fn delete(State(state): State<AppState>, Path(id): Path<String>) -> Reply {
+    let (downloads, target) = (state.downloads.clone(), id.clone());
+    match blocking(move || downloads.delete(&target)).await? {
+        Ok(()) => Ok(Json(json!({ "job_id": id, "status": "deleted" }))),
+        Err(DeleteError::Busy) => Err(busy(
+            "Unduhan belum selesai; batalkan dulu sebelum menghapus.",
+        )),
+        Err(DeleteError::Unknown) => Err(not_found(NO_JOB)),
+        Err(DeleteError::Failed(reason)) => {
+            Err(ApiError::internal(format!("Gagal menghapus: {reason}")).into())
+        }
+    }
 }

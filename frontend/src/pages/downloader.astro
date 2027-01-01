@@ -96,6 +96,9 @@ import Base from "../views/layouts/Base.astro";
       <span class="helper">Simpan waktu tiap kata untuk JSON export.</span>
     </div>
     <div class="field">
+      <label><input type="checkbox" id="transcript-vad" /> Lewati bagian hening (VAD)</label>
+    </div>
+    <div class="field">
       <label for="send-clip-start">Rentang klip lokal (detik, opsional)</label>
       <div class="range-fields">
         <input id="send-clip-start" type="number" min="0" step="0.1" placeholder="Mulai" />

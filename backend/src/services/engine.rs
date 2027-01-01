@@ -27,10 +27,21 @@ pub type Progress = dyn Fn(u8) + Send + Sync;
 pub struct TranscribeOptions {
     pub model: String,
     pub language: Option<String>,
+    pub vad: bool,
 }
 
 /// Errors are user-facing messages.
 pub trait Engine: Send + Sync {
+    /// The video's own timed text and title, or `None` to listen to it instead.
+    fn subtitles(
+        &self,
+        _url: &str,
+        _dir: &Path,
+        _language: Option<&str>,
+        _cancel: &CancelToken,
+    ) -> Result<Option<(Vec<Segment>, String)>, String> {
+        Ok(None)
+    }
     /// Download the audio of `url` into `dir`; returns the file and the media title.
     fn fetch(
         &self,

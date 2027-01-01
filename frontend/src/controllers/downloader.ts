@@ -3,8 +3,8 @@ import { api, postJson, type DownloadFormat, type DownloadResult, type DownloadS
 import { formatBitrate, formatBytes, formatDuration, totalBitrate } from "../models/format.ts";
 import { CLIP_ERROR, parseClip } from "../models/input.ts";
 import { languageLabel } from "../models/languages.ts";
-import { downloadState } from "../models/status.ts";
-import { $, fillLanguages, h, message, saveFile, setProgress, showError, store } from "./dom.ts";
+import { downloadState, queueLabel } from "../models/status.ts";
+import { $, fillLanguages, h, message, saveFile, setProgress, showError, store, textButton } from "./dom.ts";
 import { poll } from "./poll.ts";
 
 const ACTIVE_KEY = "vtt:downloader:jobId";
@@ -126,7 +126,7 @@ function showResult(next: DownloadResult | null) {
 function showProgress(status: DownloadStatus) {
   const state = downloadState(status.status);
   $("progress-panel").hidden = false;
-  $("progress-label").textContent = state.label;
+  $("progress-label").textContent = queueLabel(state, status.queue_position);
   const percent = status.status === "muxing" ? (status.stage_progress ?? null) : status.progress;
   setProgress(status.status === "muxing" && percent === 0 ? null : percent, `${formatBytes(status.downloaded_bytes)} diunduh`);
   const speed = status.speed_bytes_per_second ? `${formatBytes(status.speed_bytes_per_second)}/s` : "Kecepatan tidak tersedia";
@@ -221,6 +221,7 @@ async function transcribe(id: string) {
       model: $<HTMLSelectElement>("transcript-model").value,
       language: language === "auto" ? null : language,
       word_timestamps: $<HTMLInputElement>("transcript-words").checked,
+      vad: $<HTMLInputElement>("transcript-vad").checked,
       ...(clip.start !== null ? { start_seconds: clip.start, end_seconds: clip.end } : {}),
     });
     store.set(TRANSCRIPTION_KEY, accepted.job_id);
@@ -228,6 +229,21 @@ async function transcribe(id: string) {
   } catch (cause) {
     fail(message(cause, "Transkripsi tidak dapat dimulai."));
   }
+}
+
+async function remove(item: DownloadResult) {
+  if (!confirm(`Hapus "${item.filename}" dari perangkat ini?`)) return;
+  try {
+    await api(`/api/downloader/history/${encodeURIComponent(item.job_id)}`, { method: "DELETE" });
+    if (result?.job_id === item.job_id) {
+      showResult(null);
+      $("progress-panel").hidden = true;
+    }
+    refresh();
+  } catch (cause) {
+    fail(message(cause, "Unduhan tidak dapat dihapus."));
+  }
+  await loadHistory();
 }
 
 async function loadHistory() {
@@ -253,7 +269,7 @@ async function loadHistory() {
           h("span", {}, `${item.platform} · ${size} · ${formatBytes(item.file_size_bytes)}`),
           h("time", { datetime: item.completed_at }, new Date(item.completed_at).toLocaleString("id-ID")),
         ),
-        h("div", { class: "history-actions" }, h("a", { class: "text-action", href: item.file_url }, "Unduh"), button),
+        h("div", { class: "history-actions" }, h("a", { class: "text-action", href: item.file_url }, "Unduh"), button, textButton("Hapus", () => void remove(item))),
       );
     }),
   );

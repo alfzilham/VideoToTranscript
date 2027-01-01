@@ -175,6 +175,14 @@ impl Inner {
                     "Backend restarted before this download completed.",
                 );
                 record.finish("interrupted", Some(&error));
+                // A half-downloaded folder has no manifest and cannot be resumed.
+                if let Some(folder) = self.library.directory(&record.job_id) {
+                    if !folder.join("manifest.json").exists() {
+                        if let Err(error) = std::fs::remove_dir_all(&folder) {
+                            eprintln!("could not remove {}: {error}", folder.display());
+                        }
+                    }
+                }
                 self.persist(&record);
             }
             state.records.insert(record.job_id.clone(), record);
@@ -366,6 +374,14 @@ fn run_jobs(inner: &Arc<Inner>) {
     }
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub enum DeleteError {
+    /// Queued or running: cancel it first.
+    Busy,
+    Unknown,
+    Failed(String),
+}
+
 #[derive(Clone)]
 pub struct DownloadManager(Arc<Inner>);
 
@@ -446,6 +462,78 @@ impl DownloadManager {
             }
             _ => false,
         }
+    }
+
+    /// Remove a finished download: its folder and its record.
+    pub fn delete(&self, id: &str) -> Result<(), DeleteError> {
+        let id = uuid::Uuid::parse_str(id)
+            .map_err(|_| DeleteError::Unknown)?
+            .to_string();
+        let mut state = self.0.state();
+        if state.position(&id).is_some()
+            && state
+                .records
+                .get(&id)
+                .is_none_or(|r| !TERMINAL.contains(&r.status.as_str()))
+        {
+            return Err(DeleteError::Busy);
+        }
+        let folder = self.0.library.directory(&id);
+        if folder.is_none() && !state.records.contains_key(&id) {
+            return Err(DeleteError::Unknown);
+        }
+        if let Some(folder) = folder {
+            std::fs::remove_dir_all(folder).map_err(|e| DeleteError::Failed(e.to_string()))?;
+        }
+        state.records.remove(&id);
+        let record = self
+            .0
+            .library
+            .root()
+            .join(".jobs")
+            .join(format!("{id}.json"));
+        match std::fs::remove_file(record) {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
+                Err(DeleteError::Failed(error.to_string()))
+            }
+            _ => Ok(()),
+        }
+    }
+
+    /// Delete finished downloads and failed records older than `age`; returns how many.
+    pub fn purge_older_than(&self, age: Duration) -> usize {
+        let cutoff = now() - age.as_secs_f64();
+        let old_file = |id: &str| {
+            let manifest = self.0.library.directory(id)?.join("manifest.json");
+            let elapsed = std::fs::metadata(manifest)
+                .ok()?
+                .modified()
+                .ok()?
+                .elapsed()
+                .ok()?;
+            Some(elapsed > age)
+        };
+        let mut ids: Vec<String> = self
+            .0
+            .library
+            .list()
+            .iter()
+            .filter_map(|m| m["job_id"].as_str().map(String::from))
+            .filter(|id| old_file(id) == Some(true))
+            .collect();
+        ids.extend(
+            self.0
+                .state()
+                .records
+                .values()
+                .filter(|r| {
+                    r.status != "done"
+                        && TERMINAL.contains(&r.status.as_str())
+                        && r.updated_at < cutoff
+                })
+                .map(|r| r.job_id.clone()),
+        );
+        ids.into_iter().filter(|id| self.delete(id).is_ok()).count()
     }
 
     pub fn worker_status(&self) -> Value {

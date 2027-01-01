@@ -6,13 +6,15 @@ use std::{
 
 use whisper_rs::{
     DtwMode, DtwModelPreset, DtwParameters, FullParams, SamplingStrategy, WhisperContext,
-    WhisperContextParameters, WhisperSegment,
+    WhisperContextParameters, WhisperSegment, WhisperVadContext, WhisperVadContextParams,
+    WhisperVadParams,
 };
 
 use super::{
     engine::{CancelToken, Progress, TranscribeOptions},
     ffmpeg::wav_samples,
     formatter::Segment,
+    vad::condense,
 };
 use crate::models::job::Word;
 
@@ -94,6 +96,15 @@ pub fn group_words(tokens: &[Token], segment_start: i64, by_character: bool) -> 
         .collect()
 }
 
+/// Whisper stretches a segment over the silence after it; the last word knows
+/// better. A word time that says nothing is ignored.
+pub fn cue_end(start: f64, end: f64, words: &[Word]) -> f64 {
+    match words.last() {
+        Some(word) if word.end > start => word.end.min(end),
+        _ => end,
+    }
+}
+
 /// Alignment heads are per model, known from the ggml file name.
 fn dtw_preset(model: &Path) -> Option<DtwModelPreset> {
     use DtwModelPreset::*;
@@ -135,11 +146,37 @@ fn read_segment(segment: &WhisperSegment<'_>, by_character: bool) -> Result<Segm
         });
     }
     let start = segment.start_timestamp();
+    let words = group_words(&tokens, start, by_character);
+    let start = start as f64 / 100.0;
     Ok(Segment {
-        start: start as f64 / 100.0,
+        start,
+        end: cue_end(start, segment.end_timestamp() as f64 / 100.0, &words),
         text: segment.to_str_lossy().map_err(failed)?.into_owned(),
-        words: group_words(&tokens, start, by_character),
+        words,
     })
+}
+
+pub const VAD_MODEL: &str = "ggml-silero-v5.1.2.bin";
+
+/// Where someone is speaking, in seconds.
+fn detect_speech(model: &Path, samples: &[f32]) -> Result<Vec<(f64, f64)>, String> {
+    if !model.is_file() {
+        return Err(format!("Model VAD belum diunduh: {}", model.display()));
+    }
+    let path = model
+        .to_str()
+        .ok_or("Lokasi model VAD tidak bisa dibaca.")?;
+    let mut context =
+        WhisperVadContext::new(path, WhisperVadContextParams::new()).map_err(failed)?;
+    let mut params = WhisperVadParams::new();
+    params.set_speech_pad(200);
+    let segments = context
+        .segments_from_samples(params, samples)
+        .map_err(failed)?;
+    // The library counts in centiseconds.
+    Ok(segments
+        .map(|s| (f64::from(s.start) / 100.0, f64::from(s.end) / 100.0))
+        .collect())
 }
 
 /// Keeps the last model loaded between jobs.
@@ -187,7 +224,19 @@ impl Whisper {
         cancel: &CancelToken,
         progress: Arc<Progress>,
     ) -> Result<Vec<Segment>, String> {
-        let samples = wav_samples(audio)?;
+        let mut samples = wav_samples(audio)?;
+        let mut timeline = None;
+        if options.vad {
+            let speech = detect_speech(&model.with_file_name(VAD_MODEL), &samples)?;
+            if speech.is_empty() {
+                return Ok(Vec::new());
+            }
+            let (condensed, map) = condense(&samples, &speech, 16_000);
+            samples = condensed;
+            // whisper.cpp ignores input shorter than a second.
+            samples.resize(samples.len().max(17_600), 0.0);
+            timeline = Some(map);
+        }
         let context = self.context(model)?;
         let mut state = context.create_state().map_err(failed)?;
 
@@ -217,9 +266,20 @@ impl Whisper {
             language,
             "zh" | "ja" | "th" | "lo" | "my" | "yue" | "km" | "bo"
         );
-        state
+        let mut segments = state
             .as_iter()
             .map(|segment| read_segment(&segment, by_character))
-            .collect()
+            .collect::<Result<Vec<_>, _>>()?;
+        if let Some(timeline) = timeline {
+            for segment in &mut segments {
+                segment.start = timeline.original(segment.start);
+                segment.end = timeline.original(segment.end);
+                for word in &mut segment.words {
+                    word.start = timeline.original(word.start);
+                    word.end = timeline.original(word.end);
+                }
+            }
+        }
+        Ok(segments)
     }
 }
