@@ -1,118 +1,37 @@
-# ARCHITECTURE.md — Video to Transcript
+# Arsitektur
 
-## 1. Gambaran Umum
+Satu proses Rust (Axum + Tokio) di `127.0.0.1` yang menyajikan API dan halaman Astro hasil build.
 
-Aplikasi terdiri dari 2 komponen utama yang berjalan lokal:
-
-```
-┌─────────────────────┐         ┌──────────────────────────┐
-│   Frontend (Next.js) │  HTTP   │   Backend (FastAPI)       │
-│   localhost:3000     │ ──────► │   localhost:8000          │
-└─────────────────────┘         └──────────────────────────┘
-                                          │
-                 ┌────────────────────────┼────────────────────────┐
-                 ▼                        ▼                        ▼
-          ┌─────────────┐         ┌──────────────┐        ┌─────────────────┐
-          │   yt-dlp     │         │   ffmpeg      │        │  faster-whisper  │
-          │ (download)   │         │ (extract wav) │        │  (transcription) │
-          └─────────────┘         └──────────────┘        └─────────────────┘
+```text
+frontend/src/   pages, views (markup), models (logika murni, klien API), controllers (perilaku halaman)
+backend/src/    routes, controllers (HTTP), views (bentuk JSON), models (job, SQLite), services
 ```
 
-## 2. Komponen
+## Transkripsi
 
-### 2.1 Frontend — Next.js
-- Halaman tunggal (single page) dengan:
-  - Form input (tab/toggle antara URL dan Upload).
-  - Pemilihan model Whisper (dropdown: small/medium).
-  - Progress indicator (polling status job ke backend).
-  - Text area hasil transcript.
-  - Tombol Copy & Download.
-- Komunikasi ke backend via REST API (fetch).
-- State management sederhana (React state/hooks, tidak perlu Redux untuk skala ini).
+Satu worker, antrean FIFO di SQLite (`job-state-v2.sqlite3`).
 
-### 2.2 Backend — FastAPI (Python)
-- Menerima request dari frontend (URL atau file upload).
-- Mengelola job dengan antrean FIFO satu worker dan status persisten pada SQLite lokal (`~/.video-to-transcript/job-state.sqlite3`), agar client lokal bersama dapat memantau antrean dan status terminal setelah restart.
-- Menjalankan pipeline pemrosesan:
-  1. `yt-dlp` (jika input URL) — download video/audio.
-  2. `ffmpeg` — ekstraksi audio ke `.wav`.
-  3. `faster-whisper` — transkripsi audio ke segmen teks+timestamp.
-  4. Formatter — ubah segmen jadi teks final.
-- Menyimpan hasil sementara di folder lokal (`/tmp/vtt-jobs/{job_id}/`).
-- Endpoint status untuk polling progres dari frontend.
+`queued -> preparing (unduh model bila perlu) -> downloading (URL) -> extracting -> transcribing -> done`
 
-### 2.3 Processing Pipeline (Detail Alur)
+Status akhir lain: `error`, `cancelled`, `interrupted` (aplikasi dimulai ulang saat job berjalan). Job yang masih antre dilanjutkan.
 
-```
-Input (URL/File)
-     │
-     ▼
-[yt-dlp download]  (dilewati jika input = file upload)
-     │
-     ▼
-[ffmpeg extract audio → .wav 16kHz mono]
-     │
-     ▼
-[faster-whisper transcribe → segments[{start, end, text}]]
-     │
-     ▼
-[Formatter → "[HH:MM:SS] text" per baris]
-     │
-     ▼
-Output disimpan di job result, siap diambil frontend
-```
+- Audio: FFmpeg ke WAV mono 16 kHz.
+- Model: whisper.cpp lewat `whisper-rs`; timestamp kata memakai penyelarasan DTW.
+- VAD: Silero memotong bagian hening sebelum pengenalan, lalu waktunya dipetakan kembali ke audio asli.
 
-## 3. Keputusan Teknis & Alasan
+## Downloader
 
-| Keputusan | Alasan |
-|---|---|
-| FastAPI untuk backend | Python native, kompatibel langsung dengan `yt-dlp`, `ffmpeg-python`, dan `faster-whisper` tanpa perlu binding lintas bahasa |
-| Next.js untuk frontend | Sesuai preferensi, developer experience baik, mudah dikembangkan jadi fitur tambahan nantinya |
-| `faster-whisper` bukan `openai-whisper` | Implementasi CTranslate2 jauh lebih cepat di CPU (tanpa GPU/CUDA, sesuai spek laptop pengguna: AMD Ryzen 7 5825U, integrated graphics) |
-| SQLite lokal untuk status, antrean, dan hasil transkrip; satu worker per pipeline | Mendukung TimChao dan ClipUp pada satu backend lokal tanpa inferensi Whisper paralel; job aktif yang terhenti saat restart dilaporkan `interrupted` |
-| Tidak ada WebSocket, pakai polling | Lebih sederhana untuk implementasi awal; job pemrosesan video tidak butuh update real-time per detik, polling tiap beberapa detik cukup |
-| File temporary dibersihkan otomatis | Mencegah penumpukan file video/audio besar di laptop pengguna |
+Antrean sendiri (satu unduhan pada satu waktu), catatan di `downloads/.jobs/`, hasil di `downloads/<tanggal>/<job_id>/` dengan `manifest.json`. Manifest dari versi Python tetap terbaca.
 
-## 4. Struktur Folder (Diusulkan)
+Setiap hasil diperiksa FFprobe, full decode, dan SHA-256 sebelum ditandai selesai.
 
-```
-video-to-transcript/
-├── backend/
-│   ├── main.py                 # FastAPI app & routes
-│   ├── pipeline/
-│   │   ├── downloader.py       # wrapper yt-dlp
-│   │   ├── extractor.py        # wrapper ffmpeg
-│   │   ├── transcriber.py      # wrapper faster-whisper
-│   │   └── formatter.py        # format segmen → teks timestamp
-│   ├── jobs.py                 # SQLite-backed FIFO transcription job state
-│   └── requirements.txt
-├── frontend/
-│   ├── app/
-│   │   └── page.tsx            # halaman utama
-│   ├── components/
-│   │   ├── InputForm.tsx
-│   │   ├── ProgressIndicator.tsx
-│   │   └── TranscriptResult.tsx
-│   └── package.json
-├── README.md
-└── docs/
-    ├── SPEC.md
-    ├── ARCHITECTURE.md
-    ├── DESIGN.md
-    ├── CONTEXT.md
-    ├── PRD.md
-    └── WORKFLOW.md
-```
+## Keamanan
 
-## 5. Dependensi Eksternal
+- Server hanya di loopback. Request dengan `Host` atau `Origin` asing ditolak (403); klien lokal tanpa `Origin` diterima.
+- Downloader hanya menghubungi alamat IP publik pada port 80/443; alamat yang diperiksa adalah yang dipakai, dan setiap redirect diperiksa lagi.
+- Manifest terenkripsi, DRM, live, dan XML dengan DTD ditolak.
+- Komponen unduhan dipasangi SHA-256 tetap di `services/components.rs`. `yt-dlp` dapat diperbarui sendiri (`yt-dlp -U`).
 
-- `yt-dlp` — download video YouTube.
-- `ffmpeg` (binary, harus terinstall di sistem) — ekstraksi audio.
-- `faster-whisper` — transkripsi speech-to-text lokal.
-- Model Whisper diunduh otomatis oleh `faster-whisper` saat pertama kali dipakai (disimpan di cache lokal).
+## Build untuk CPU lama
 
-## 6. Batasan Arsitektur (By Design)
-
-- Tidak dirancang untuk banyak job paralel — cocok untuk 1 pengguna, 1 job pada satu waktu.
-- Tidak ada layer autentikasi karena tidak ada kebutuhan multi-user.
-- Tidak ada container/Docker di v1 (bisa ditambahkan belakangan jika dibutuhkan portabilitas lebih untuk kontributor open source).
+Paket berisi `vtt.exe` (AVX2) dan `vtt-compat.exe` (tanpa AVX). `vtt.exe` menjalankan yang kedua bila prosesor tidak mendukung AVX2.

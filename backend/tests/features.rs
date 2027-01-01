@@ -413,3 +413,40 @@ async fn reports_components_and_saves_the_device_choice() {
         .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 }
+
+/// TimChao checks these before it starts a campaign.
+#[tokio::test(flavor = "multi_thread")]
+async fn describes_its_routes_for_clients_that_check_them() {
+    let server = server(Mode::Succeed);
+    let (status, spec) = server.json(Method::GET, "/openapi.json").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(spec["info"]["version"], env!("CARGO_PKG_VERSION"));
+    for (path, method) in [
+        ("/api/jobs", "get"),
+        ("/api/jobs/{job_id}", "get"),
+        ("/api/worker/status", "get"),
+        ("/api/downloader/queue", "get"),
+        ("/api/jobs/{job_id}/cancel", "post"),
+        ("/api/downloader/inspect", "post"),
+        ("/api/downloader/download", "post"),
+        ("/api/downloader/status/{job_id}", "get"),
+        ("/api/downloader/result/{job_id}", "get"),
+        ("/api/downloader/file/{job_id}", "get"),
+        ("/api/downloader/transcribe/{download_id}", "post"),
+        ("/api/status/{job_id}", "get"),
+        ("/api/result/{job_id}", "get"),
+        ("/api/process/upload", "post"),
+    ] {
+        assert!(spec["paths"][path][method].is_object(), "{method} {path}");
+    }
+    let fields = &spec["components"]["schemas"]["TranscribeRequest"]["properties"];
+    for field in [
+        "model",
+        "language",
+        "word_timestamps",
+        "start_seconds",
+        "end_seconds",
+    ] {
+        assert!(fields[field].is_object(), "{field}");
+    }
+}
