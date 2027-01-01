@@ -1,4 +1,0 @@
-{"model": "small", "lang": "en200", "engine": "faster-whisper", "detected": "en", "load_s": 2.5, "transcribe_s": 27.9, "wall_s": 33.5, "ram_mb": 748, "segments": 22, "words": 235, "wer": 0.34}
-{"model": "small", "lang": "en200", "engine": "cpu", "detected": "en", "load_s": 0.7, "transcribe_s": 33.7, "wall_s": 34.7, "ram_mb": 1070, "segments": 15, "words": 294, "wer": 0.164}
-{"model": "small", "lang": "en200", "engine": "gpu", "detected": "en", "load_s": 0.9, "transcribe_s": 18.4, "wall_s": 19.7, "ram_mb": 1111, "segments": 15, "words": 294, "wer": 0.164}
-{"model": "medium", "lang": "en200", "engine": "faster-whisper", "detected": "en", "load_s": 4.8, "transcribe_s": 92.5, "wall_s": 98.1, "ram_mb": 1847, "segments": 24, "words": 264, "wer": 0.222}

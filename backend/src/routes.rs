@@ -130,6 +130,10 @@ pub fn app(state: AppState) -> Router {
             "/api/transcription/languages",
             get(|| async { Json(serde_json::json!({ "languages": &LANGUAGES[..] })) }),
         )
+        .route(
+            "/openapi.json",
+            get(|| async { Json(crate::views::openapi::document()) }),
+        )
         .route("/api/system", get(system::status))
         .route("/api/system/device", post(system::device))
         .route("/api/system/components/{key}", post(system::download))
