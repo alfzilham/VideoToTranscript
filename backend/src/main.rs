@@ -4,7 +4,17 @@ use vtt_backend::{
     config::Config,
     models::store::JobStore,
     routes::{app, AppState},
-    services::{queue::Queue, system::SystemEngine},
+    services::{
+        downloader::{
+            auth,
+            drive::Drive,
+            net::{Fetcher, Guard},
+            system::SystemDownloader,
+            twitch::Twitch,
+        },
+        queue::Queue,
+        system::SystemEngine,
+    },
 };
 
 async fn serve() -> Result<(), String> {
@@ -21,13 +31,10 @@ async fn serve() -> Result<(), String> {
         .map_err(|e| format!("Database antrean gagal: {e}"))?;
     let queue = Queue::start(store.clone(), Arc::new(SystemEngine::new(config.clone())));
     println!("Video to Transcript: http://127.0.0.1:{}", config.port);
+    let downloader = Arc::new(SystemDownloader::new(&config, Guard::public()));
     axum::serve(
         listener,
-        app(AppState {
-            config,
-            store,
-            queue,
-        }),
+        app(AppState::new(config, store, queue, downloader)),
     )
     .with_graceful_shutdown(async {
         let _ = tokio::signal::ctrl_c().await;
@@ -36,8 +43,51 @@ async fn serve() -> Result<(), String> {
     .map_err(|e| e.to_string())
 }
 
+/// `vtt-backend auth google-drive|twitch`
+fn authorize(service: Option<&str>) -> Result<(), String> {
+    let fetcher = Fetcher::new(Guard::public());
+    match service {
+        Some("google-drive") => {
+            let drive = Drive::from_env();
+            let client = drive.client_file.ok_or(
+                "Tetapkan VTT_GOOGLE_DRIVE_OAUTH_CLIENT_FILE ke file JSON klien OAuth Desktop terlebih dahulu.",
+            )?;
+            auth::google_drive(
+                &fetcher,
+                &client,
+                &drive.token_file,
+                &mut auth::open_browser,
+            )
+        }
+        Some("twitch") => {
+            let twitch = Twitch::from_env();
+            auth::twitch(
+                &fetcher,
+                &twitch.id,
+                &twitch.client_id,
+                &twitch.token_file,
+                &mut auth::open_browser,
+            )
+        }
+        _ => Err("Pemakaian: vtt-backend auth google-drive|twitch".into()),
+    }
+}
+
 #[tokio::main]
 async fn main() -> ExitCode {
+    let mut args = std::env::args().skip(1);
+    if args.next().as_deref() == Some("auth") {
+        let service = args.next();
+        // The flows block, so they stay off the async threads.
+        let result = tokio::task::spawn_blocking(move || authorize(service.as_deref())).await;
+        return match result.unwrap_or_else(|e| Err(e.to_string())) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     // Without this, whisper.cpp prints its internal log to the console.
     whisper_rs::install_logging_hooks();
     match serve().await {

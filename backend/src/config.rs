@@ -13,6 +13,12 @@ pub struct Config {
     pub work_root: PathBuf,
     pub ffmpeg: PathBuf,
     pub ytdlp: PathBuf,
+    pub ffprobe: PathBuf,
+    /// Finished downloads: `<date>/<job_id>/`, plus job records in `.jobs/`.
+    pub download_dir: PathBuf,
+    pub download_max_bytes: u64,
+    pub inspection_ttl: std::time::Duration,
+    pub mux_timeout: std::time::Duration,
 }
 
 fn var(name: &str) -> Option<String> {
@@ -43,6 +49,11 @@ impl Default for Config {
             work_root: std::env::temp_dir(),
             ffmpeg: "ffmpeg".into(),
             ytdlp: "yt-dlp".into(),
+            ffprobe: "ffprobe".into(),
+            download_dir: "downloads".into(),
+            download_max_bytes: 10 * 1024 * 1024 * 1024,
+            inspection_ttl: std::time::Duration::from_secs(900),
+            mux_timeout: std::time::Duration::from_secs(3600),
         }
     }
 }
@@ -81,6 +92,26 @@ impl Config {
         }
         if let Some(value) = var("VTT_YTDLP") {
             config.ytdlp = value.into();
+        }
+        if let Some(value) = var("VTT_FFPROBE") {
+            config.ffprobe = value.into();
+        }
+        if let Some(value) = var("VTT_DOWNLOAD_DIR") {
+            config.download_dir = value.into();
+        }
+        if let Some(value) = var("VTT_DOWNLOAD_MAX_BYTES") {
+            config.download_max_bytes = value
+                .parse()
+                .ok()
+                .filter(|n| *n > 0)
+                .ok_or("VTT_DOWNLOAD_MAX_BYTES harus lebih besar dari nol")?;
+        }
+        let seconds = |name| var(name).and_then(|v| v.parse::<u64>().ok());
+        if let Some(value) = seconds("VTT_DOWNLOAD_INSPECTION_TTL") {
+            config.inspection_ttl = std::time::Duration::from_secs(value.max(30));
+        }
+        if let Some(value) = seconds("VTT_YOUTUBE_MUX_TIMEOUT_SECONDS") {
+            config.mux_timeout = std::time::Duration::from_secs(value.max(1));
         }
         Ok(config)
     }

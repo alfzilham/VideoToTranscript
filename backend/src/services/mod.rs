@@ -1,3 +1,4 @@
+pub mod downloader;
 pub mod engine;
 pub mod ffmpeg;
 pub mod formatter;

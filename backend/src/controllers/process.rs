@@ -18,7 +18,7 @@ use crate::{
     views::error::ApiError,
 };
 
-type Accepted = Result<(StatusCode, Json<Value>), ApiError>;
+pub type Accepted = Result<(StatusCode, Json<Value>), ApiError>;
 
 const EXTENSIONS: [&str; 6] = ["mp4", "mkv", "mov", "webm", "mp3", "wav"];
 
@@ -47,8 +47,8 @@ impl Drop for WorkDir {
     }
 }
 
-/// Options shared by both ways of starting a job.
-struct Options {
+/// Options shared by every way of starting a job.
+pub struct Options {
     model: String,
     language: Option<String>,
     word_timestamps: bool,
@@ -57,7 +57,7 @@ struct Options {
 }
 
 impl Options {
-    fn validate(mut self) -> Result<Self, ApiError> {
+    pub fn validate(mut self) -> Result<Self, ApiError> {
         if !matches!(self.model.as_str(), "small" | "medium") {
             return Err(ApiError::invalid("Model harus 'small' atau 'medium'."));
         }
@@ -107,9 +107,9 @@ fn submit(state: &AppState, mut workdir: WorkDir, payload: Payload) -> Accepted 
     Ok((StatusCode::ACCEPTED, Json(json!({ "job_id": id }))))
 }
 
+/// The options of a JSON request.
 #[derive(Deserialize)]
-struct UrlRequest {
-    url: String,
+pub struct Request {
     #[serde(default = "default_model")]
     model: String,
     language: Option<String>,
@@ -119,21 +119,40 @@ struct UrlRequest {
     end_seconds: Option<f64>,
 }
 
+impl Request {
+    pub fn into_options(self) -> Options {
+        Options {
+            model: self.model,
+            language: self.language,
+            word_timestamps: self.word_timestamps,
+            start_seconds: self.start_seconds,
+            end_seconds: self.end_seconds,
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct UrlRequest {
+    url: String,
+    #[serde(flatten)]
+    options: Request,
+}
+
 fn default_model() -> String {
     "small".into()
+}
+
+/// Queue the transcription of a file this program keeps; only the work folder is removed after.
+pub fn submit_file(state: &AppState, options: Options, source: PathBuf, title: String) -> Accepted {
+    let workdir = WorkDir::create(&state.config.work_root)?;
+    let payload = options.payload(workdir.path(), Some(source), None, title);
+    submit(state, workdir, payload)
 }
 
 pub async fn url(State(state): State<AppState>, body: Bytes) -> Accepted {
     let request: UrlRequest = serde_json::from_slice(&body)
         .map_err(|e| ApiError::invalid(format!("Permintaan tidak valid: {e}")))?;
-    let options = Options {
-        model: request.model,
-        language: request.language,
-        word_timestamps: request.word_timestamps,
-        start_seconds: request.start_seconds,
-        end_seconds: request.end_seconds,
-    }
-    .validate()?;
+    let options = request.options.into_options().validate()?;
     let address = request.url.trim();
     if address.len() > 2048 || !is_youtube_url(address) {
         return Err(ApiError::invalid(
