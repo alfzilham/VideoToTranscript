@@ -14,6 +14,8 @@ pub struct Config {
     pub ffmpeg: PathBuf,
     pub ytdlp: PathBuf,
     pub ffprobe: PathBuf,
+    /// The built web pages.
+    pub frontend_dir: PathBuf,
     /// Finished downloads: `<date>/<job_id>/`, plus job records in `.jobs/`.
     pub download_dir: PathBuf,
     pub download_max_bytes: u64,
@@ -50,6 +52,7 @@ impl Default for Config {
             ffmpeg: "ffmpeg".into(),
             ytdlp: "yt-dlp".into(),
             ffprobe: "ffprobe".into(),
+            frontend_dir: "frontend/dist".into(),
             download_dir: "downloads".into(),
             download_max_bytes: 10 * 1024 * 1024 * 1024,
             inspection_ttl: std::time::Duration::from_secs(900),
@@ -92,6 +95,9 @@ impl Config {
         }
         if let Some(value) = var("VTT_YTDLP") {
             config.ytdlp = value.into();
+        }
+        if let Some(value) = var("VTT_FRONTEND_DIR") {
+            config.frontend_dir = value.into();
         }
         if let Some(value) = var("VTT_FFPROBE") {
             config.ffprobe = value.into();

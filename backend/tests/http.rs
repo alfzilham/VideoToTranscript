@@ -328,3 +328,46 @@ async fn foreign_origin_and_host_are_rejected() {
     }
     assert!(s.store.list().unwrap().is_empty());
 }
+
+#[tokio::test]
+async fn serves_the_built_pages_with_the_same_guard() {
+    let dir = temp_dir();
+    let pages = dir.join("dist");
+    std::fs::create_dir_all(pages.join("downloader")).unwrap();
+    std::fs::write(pages.join("index.html"), "home").unwrap();
+    std::fs::write(pages.join("downloader/index.html"), "downloader").unwrap();
+    std::fs::write(dir.join("secret.txt"), "secret").unwrap();
+    let config = Arc::new(Config {
+        frontend_dir: pages,
+        download_dir: dir.join("downloads"),
+        ..Config::default()
+    });
+    let store = Arc::new(JobStore::open(&dir.join("jobs.sqlite3")).unwrap());
+    let queue = Queue::start(store.clone(), FakeEngine::new(Mode::Succeed));
+    let downloader = Arc::new(SystemDownloader::new(&config, Guard::public()));
+    let router = app(AppState::new(config, store, queue, downloader));
+    let get = |path: &str, host: &str| {
+        let request = Request::get(path).header(header::HOST, host);
+        let router = router.clone();
+        let request = request.body(Body::empty()).unwrap();
+        async move {
+            let response = router.oneshot(request).await.unwrap();
+            let status = response.status();
+            let bytes = response.into_body().collect().await.unwrap().to_bytes();
+            (status, String::from_utf8_lossy(&bytes).into_owned())
+        }
+    };
+    assert_eq!(get("/", HOST).await, (StatusCode::OK, "home".into()));
+    assert_eq!(
+        get("/downloader/", HOST).await,
+        (StatusCode::OK, "downloader".into())
+    );
+    assert_eq!(
+        get("/downloader", HOST).await.0,
+        StatusCode::TEMPORARY_REDIRECT
+    );
+    assert_eq!(get("/", "evil.test").await.0, StatusCode::FORBIDDEN);
+    for path in ["/../secret.txt", "/%2e%2e/secret.txt", "/..%5csecret.txt"] {
+        assert_ne!(get(path, HOST).await.1, "secret", "{path}");
+    }
+}

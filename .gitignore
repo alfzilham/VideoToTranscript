@@ -54,3 +54,4 @@ uv.lock
 
 # Rust
 backend/target/
+.astro/

@@ -1,0 +1,52 @@
+<section class="panel" aria-labelledby="input-heading">
+  <h2 id="input-heading" class="section-title">Sumber video</h2>
+  <p class="section-note">Pilih tautan YouTube atau file dari perangkat Anda.</p>
+  <div class="tab-list" role="tablist" aria-label="Jenis sumber video">
+    <button type="button" role="tab" id="tab-url" aria-controls="panel-url" class="tab">URL YouTube</button>
+    <button type="button" role="tab" id="tab-upload" aria-controls="panel-upload" class="tab">Upload File</button>
+  </div>
+  <form id="source-form" novalidate>
+    <div id="panel-url" role="tabpanel" aria-labelledby="tab-url" class="field">
+      <label for="youtube-url">URL video YouTube</label>
+      <input id="youtube-url" type="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="url" aria-describedby="url-helper input-error" />
+      <span class="helper" id="url-helper">Video publik yang dapat diakses yt-dlp.</span>
+    </div>
+    <div id="panel-upload" role="tabpanel" aria-labelledby="tab-upload" class="field" hidden>
+      <label for="video-file">File video atau audio</label>
+      <div class="dropzone" id="dropzone">
+        <input id="video-file" type="file" accept=".mp4,.mkv,.mov,.webm,.mp3,.wav" aria-describedby="file-helper input-error" />
+        <div class="upload-copy" aria-hidden="true">
+          <span class="upload-glyph">+</span>
+          <strong id="file-name">Klik atau tarik file ke sini</strong>
+          <span id="file-note">MP4, MKV, MOV, WEBM, MP3, WAV</span>
+        </div>
+      </div>
+      <span class="helper" id="file-helper">Batas default: 2 GB. File tetap di perangkat lokal Anda.</span>
+    </div>
+    <div class="field model-field">
+      <label for="whisper-model">Model Whisper</label>
+      <select id="whisper-model">
+        <option value="small">small (lebih cepat)</option>
+        <option value="medium">medium (lebih akurat, lebih lambat)</option>
+      </select>
+    </div>
+    <div class="field model-field">
+      <label><input type="checkbox" id="word-timestamps" /> Word-level timestamps</label>
+      <span class="helper">Opsional; inferensi membutuhkan waktu lebih lama.</span>
+    </div>
+    <div class="field model-field">
+      <label for="clip-start">Rentang klip lokal (detik, opsional)</label>
+      <div class="range-fields">
+        <input id="clip-start" type="number" min="0" step="0.1" placeholder="Mulai" />
+        <input id="clip-end" aria-label="Waktu akhir klip dalam detik" type="number" min="0.1" step="0.1" placeholder="Akhir" />
+      </div>
+      <span class="helper">Hanya rentang ini yang diekstrak dan ditranskripsi. Hasil memakai timestamp relatif ke sumber.</span>
+    </div>
+    <div class="field model-field">
+      <label for="transcription-language">Bahasa transkripsi</label>
+      <select id="transcription-language"><option value="auto">Auto Detect (default)</option></select>
+    </div>
+    <p id="input-error" role="alert" class="error-text" hidden></p>
+    <button class="primary-button" type="submit" id="submit" disabled>Proses Video</button>
+  </form>
+</section>

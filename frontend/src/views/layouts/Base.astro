@@ -1,0 +1,27 @@
+---
+import "../../styles/global.css";
+import TopBar from "../components/TopBar.astro";
+
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+---
+
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content="Transkripsi video YouTube dan file lokal dengan timestamp, diproses di perangkat Anda." />
+    <link rel="icon" href="/favicon.ico" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <TopBar />
+      <slot />
+      <footer class="footer">Video to Transcript <span aria-hidden="true">·</span> Open Source <span aria-hidden="true">·</span> Localhost</footer>
+    </main>
+  </body>
+</html>

@@ -9,7 +9,7 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use tower_http::cors::CorsLayer;
+use tower_http::{cors::CorsLayer, services::ServeDir};
 
 use crate::{
     config::Config,
@@ -108,6 +108,8 @@ pub fn app(state: AppState) -> Router {
             get(|| async { Json(serde_json::json!({ "languages": &LANGUAGES[..] })) }),
         )
         .nest("/api/downloader", downloader_routes())
+        // Everything else is a page or asset of the built frontend.
+        .fallback_service(ServeDir::new(&state.config.frontend_dir))
         .layer(cors)
         .layer(from_fn_with_state(state.clone(), guard))
         .with_state(state)
