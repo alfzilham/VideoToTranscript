@@ -1,0 +1,20 @@
+{
+  "name": "preview_bad_range",
+  "endpoint": "GET /api/downloader/preview/{id}",
+  "request": {
+    "path": "/api/downloader/preview/8b59ca72-de70-464e-bad9-40815a055c58",
+    "headers": {
+      "Range": "bytes=999999999-"
+    }
+  },
+  "status": 416,
+  "headers": {
+    "content-type": "application/json",
+    "content-range": "bytes */2848208",
+    "content-length": "38"
+  },
+  "body": {
+    "detail": "Rentang byte tidak valid."
+  },
+  "known_bug": null
+}

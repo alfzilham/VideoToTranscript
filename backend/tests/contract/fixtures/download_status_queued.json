@@ -1,0 +1,29 @@
+{
+  "name": "download_status_queued",
+  "endpoint": "GET /api/downloader/status/{id}",
+  "request": {
+    "path": "/api/downloader/status/d280bd84-9c9e-4831-86f1-33a659e27a6c"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "326"
+  },
+  "body": {
+    "job_id": "d280bd84-9c9e-4831-86f1-33a659e27a6c",
+    "status": "queued",
+    "progress": 0,
+    "downloaded_bytes": 0,
+    "total_bytes": 21657943,
+    "speed_bytes_per_second": null,
+    "eta_seconds": null,
+    "error_code": null,
+    "error_message": null,
+    "stage": "queued",
+    "stage_progress": null,
+    "queue_position": 1,
+    "worker_available": false,
+    "updated_at": 1798792672.254606
+  },
+  "known_bug": null
+}

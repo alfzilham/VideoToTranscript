@@ -1,0 +1,49 @@
+{
+  "name": "download_queue_busy",
+  "endpoint": "GET /api/downloader/queue",
+  "request": {
+    "path": "/api/downloader/queue"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "683"
+  },
+  "body": {
+    "pipeline": "download",
+    "concurrency": 1,
+    "worker_available": false,
+    "active_job": {
+      "job_id": "ef1929b0-765c-47c0-9819-fbd929a6270e",
+      "status": "downloading",
+      "stage": "downloading",
+      "progress": 0,
+      "stage_progress": null,
+      "queue_position": 0,
+      "downloaded_bytes": 0,
+      "total_bytes": 21657943,
+      "error_code": null,
+      "error_message": null,
+      "created_at": 1798792671.5448773,
+      "updated_at": 1798792671.551885
+    },
+    "queue": [
+      {
+        "job_id": "d280bd84-9c9e-4831-86f1-33a659e27a6c",
+        "status": "queued",
+        "stage": "queued",
+        "progress": 0,
+        "stage_progress": null,
+        "queue_position": 1,
+        "downloaded_bytes": 0,
+        "total_bytes": 21657943,
+        "error_code": null,
+        "error_message": null,
+        "created_at": 1798792672.254606,
+        "updated_at": 1798792672.254606
+      }
+    ],
+    "queue_length": 1
+  },
+  "known_bug": null
+}

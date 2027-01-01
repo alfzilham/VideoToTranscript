@@ -1,0 +1,21 @@
+{
+  "name": "url_accepted",
+  "endpoint": "POST /api/process/url",
+  "request": {
+    "path": "/api/process/url",
+    "json": {
+      "url": "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+      "model": "small",
+      "language": "en"
+    }
+  },
+  "status": 202,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "49"
+  },
+  "body": {
+    "job_id": "7f912fcb-3ab0-4bbb-8fef-80a68c777e2a"
+  },
+  "known_bug": null
+}

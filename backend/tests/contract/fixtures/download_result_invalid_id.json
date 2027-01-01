@@ -1,0 +1,14 @@
+{
+  "name": "download_result_invalid_id",
+  "endpoint": "GET /api/downloader/result/{id}",
+  "request": {
+    "path": "/api/downloader/result/not-a-uuid"
+  },
+  "status": 500,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8",
+    "content-length": "21"
+  },
+  "body": "Internal Server Error",
+  "known_bug": "B5"
+}

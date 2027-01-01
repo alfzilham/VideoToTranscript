@@ -1,0 +1,24 @@
+{
+  "name": "status_transcribing",
+  "endpoint": "GET /api/status/{id}",
+  "request": {
+    "path": "/api/status/2c3973b8-783e-4b38-9845-d2273fa76a1a"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "234"
+  },
+  "body": {
+    "job_id": "2c3973b8-783e-4b38-9845-d2273fa76a1a",
+    "status": "transcribing",
+    "progress": 55,
+    "error_message": null,
+    "pipeline": "transcription",
+    "stage": "transcribing",
+    "queue_position": 0,
+    "worker_available": false,
+    "updated_at": 1798792349.2098868
+  },
+  "known_bug": null
+}

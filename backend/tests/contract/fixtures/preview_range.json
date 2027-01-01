@@ -1,0 +1,24 @@
+{
+  "name": "preview_range",
+  "endpoint": "GET /api/downloader/preview/{id}",
+  "request": {
+    "path": "/api/downloader/preview/8b59ca72-de70-464e-bad9-40815a055c58",
+    "headers": {
+      "Range": "bytes=0-99"
+    }
+  },
+  "status": 206,
+  "headers": {
+    "content-type": "video/mp4",
+    "content-disposition": "inline; filename*=UTF-8''sample-5s.mp4",
+    "content-range": "bytes 0-99/2848208",
+    "accept-ranges": "bytes",
+    "content-length": "100"
+  },
+  "body": {
+    "binary": true,
+    "length": 100,
+    "sha256": "eddbec50167dd4b4f9c041b7770a85e6c2e5f430a175977878df8ec12b1e0451"
+  },
+  "known_bug": null
+}

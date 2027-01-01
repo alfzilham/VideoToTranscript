@@ -1,0 +1,17 @@
+{
+  "name": "download_cancel_queued",
+  "endpoint": "POST /api/downloader/cancel/{id}",
+  "request": {
+    "path": "/api/downloader/cancel/d280bd84-9c9e-4831-86f1-33a659e27a6c"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "70"
+  },
+  "body": {
+    "job_id": "d280bd84-9c9e-4831-86f1-33a659e27a6c",
+    "status": "cancelled"
+  },
+  "known_bug": null
+}

@@ -1,0 +1,31 @@
+{
+  "name": "worker_status_idle",
+  "endpoint": "GET /api/worker/status",
+  "request": {
+    "path": "/api/worker/status"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "253"
+  },
+  "body": {
+    "transcription": {
+      "pipeline": "transcription",
+      "concurrency": 1,
+      "worker_available": true,
+      "active_job": null,
+      "queue": [],
+      "queue_length": 0
+    },
+    "download": {
+      "pipeline": "download",
+      "concurrency": 1,
+      "worker_available": true,
+      "active_job": null,
+      "queue": [],
+      "queue_length": 0
+    }
+  },
+  "known_bug": null
+}

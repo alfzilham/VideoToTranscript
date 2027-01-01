@@ -1,0 +1,19 @@
+{
+  "name": "url_invalid",
+  "endpoint": "POST /api/process/url",
+  "request": {
+    "path": "/api/process/url",
+    "json": {
+      "url": "https://example.com/video"
+    }
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "68"
+  },
+  "body": {
+    "detail": "URL tidak valid. Gunakan URL youtube.com atau youtu.be."
+  },
+  "known_bug": null
+}

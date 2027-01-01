@@ -1,0 +1,20 @@
+{
+  "name": "download_file",
+  "endpoint": "GET /api/downloader/file/{id}",
+  "request": {
+    "path": "/api/downloader/file/8b59ca72-de70-464e-bad9-40815a055c58"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "video/mp4",
+    "content-disposition": "attachment; filename=\"sample-5s.mp4\"",
+    "accept-ranges": "bytes",
+    "content-length": "2848208"
+  },
+  "body": {
+    "binary": true,
+    "length": 2848208,
+    "sha256": "05bd857af7f70bf51b6aac1144046973bf3325c9101a554bc27dc9607dbbd8f5"
+  },
+  "known_bug": null
+}
