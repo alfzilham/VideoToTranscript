@@ -1,0 +1,16 @@
+{
+  "name": "cancel_unknown",
+  "endpoint": "POST /api/jobs/{id}/cancel",
+  "request": {
+    "path": "/api/jobs/00000000-0000-4000-8000-000000000000/cancel"
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "33"
+  },
+  "body": {
+    "detail": "Job tidak ditemukan."
+  },
+  "known_bug": null
+}

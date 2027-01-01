@@ -7,7 +7,7 @@ from datetime import date
 from pathlib import Path
 from uuid import UUID
 
-ROOT = Path(os.getenv("VTT_DOWNLOAD_DIR", str(Path(__file__).resolve().parents[2] / "downloads"))).resolve()
+ROOT = Path(os.getenv("VTT_DOWNLOAD_DIR", str(Path(__file__).resolve().parents[3] / "downloads"))).resolve()
 
 
 def safe_media_filename(name: str) -> str:

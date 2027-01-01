@@ -1,0 +1,25 @@
+{
+  "name": "upload_bad_range",
+  "endpoint": "POST /api/process/upload",
+  "request": {
+    "path": "/api/process/upload",
+    "form": {
+      "model": "small",
+      "language": "en",
+      "start_seconds": "1"
+    },
+    "file": {
+      "name": "speech.wav",
+      "size": 252978
+    }
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "68"
+  },
+  "body": {
+    "detail": "start_seconds dan end_seconds harus diisi bersama-sama."
+  },
+  "known_bug": null
+}

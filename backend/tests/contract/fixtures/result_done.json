@@ -1,0 +1,150 @@
+{
+  "name": "result_done",
+  "endpoint": "GET /api/result/{id}",
+  "request": {
+    "path": "/api/result/ea7d095f-e215-4f38-b8a6-5be712ffb411"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "1858"
+  },
+  "body": {
+    "transcript": "[00:00:00] This is a short test recording for the video to transcript project.\n[00:00:04] The quick brown fox jumps over the lazy dog.",
+    "filename_suggestion": "speech.txt",
+    "word_timestamps_enabled": true,
+    "words": [
+      {
+        "word": " This",
+        "start": 0.0,
+        "end": 0.28,
+        "probability": 0.9384596943855286
+      },
+      {
+        "word": " is",
+        "start": 0.28,
+        "end": 0.44,
+        "probability": 0.9959726929664612
+      },
+      {
+        "word": " a",
+        "start": 0.44,
+        "end": 0.56,
+        "probability": 0.9959595799446106
+      },
+      {
+        "word": " short",
+        "start": 0.56,
+        "end": 0.8,
+        "probability": 0.9946215152740479
+      },
+      {
+        "word": " test",
+        "start": 0.8,
+        "end": 1.1,
+        "probability": 0.9867562055587769
+      },
+      {
+        "word": " recording",
+        "start": 1.1,
+        "end": 1.56,
+        "probability": 0.9955033659934998
+      },
+      {
+        "word": " for",
+        "start": 1.56,
+        "end": 1.84,
+        "probability": 0.9979501366615295
+      },
+      {
+        "word": " the",
+        "start": 1.84,
+        "end": 1.96,
+        "probability": 0.9985769987106323
+      },
+      {
+        "word": " video",
+        "start": 1.96,
+        "end": 2.28,
+        "probability": 0.901177704334259
+      },
+      {
+        "word": " to",
+        "start": 2.28,
+        "end": 2.46,
+        "probability": 0.9516505002975464
+      },
+      {
+        "word": " transcript",
+        "start": 2.46,
+        "end": 2.92,
+        "probability": 0.8207021951675415
+      },
+      {
+        "word": " project.",
+        "start": 2.92,
+        "end": 3.56,
+        "probability": 0.9130259156227112
+      },
+      {
+        "word": " The",
+        "start": 4.44,
+        "end": 4.72,
+        "probability": 0.9688133597373962
+      },
+      {
+        "word": " quick",
+        "start": 4.72,
+        "end": 4.94,
+        "probability": 0.957377552986145
+      },
+      {
+        "word": " brown",
+        "start": 4.94,
+        "end": 5.26,
+        "probability": 0.9081414341926575
+      },
+      {
+        "word": " fox",
+        "start": 5.26,
+        "end": 5.54,
+        "probability": 0.901123583316803
+      },
+      {
+        "word": " jumps",
+        "start": 5.54,
+        "end": 5.88,
+        "probability": 0.995543897151947
+      },
+      {
+        "word": " over",
+        "start": 5.88,
+        "end": 6.2,
+        "probability": 0.999426007270813
+      },
+      {
+        "word": " the",
+        "start": 6.2,
+        "end": 6.38,
+        "probability": 0.995489776134491
+      },
+      {
+        "word": " lazy",
+        "start": 6.38,
+        "end": 6.62,
+        "probability": 0.950891375541687
+      },
+      {
+        "word": " dog.",
+        "start": 6.62,
+        "end": 6.96,
+        "probability": 0.9857348203659058
+      }
+    ],
+    "word_timestamp_warnings": {
+      "non_positive_duration": 0,
+      "duration_over_2_seconds": 0
+    }
+  },
+  "known_bug": null
+}

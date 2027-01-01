@@ -1,0 +1,24 @@
+{
+  "name": "upload_too_large",
+  "endpoint": "POST /api/process/upload",
+  "request": {
+    "path": "/api/process/upload",
+    "form": {
+      "model": "small",
+      "language": "en"
+    },
+    "file": {
+      "name": "speech.wav",
+      "size": 5242881
+    }
+  },
+  "status": 413,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "45"
+  },
+  "body": {
+    "detail": "Ukuran file melebihi batas 5 MB."
+  },
+  "known_bug": null
+}

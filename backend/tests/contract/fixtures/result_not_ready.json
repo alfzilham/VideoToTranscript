@@ -1,0 +1,16 @@
+{
+  "name": "result_not_ready",
+  "endpoint": "GET /api/result/{id}",
+  "request": {
+    "path": "/api/result/ea7d095f-e215-4f38-b8a6-5be712ffb411"
+  },
+  "status": 409,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "35"
+  },
+  "body": {
+    "detail": "Transcript belum siap."
+  },
+  "known_bug": null
+}

@@ -1,0 +1,17 @@
+{
+  "name": "transcribe_unknown",
+  "endpoint": "POST /api/downloader/transcribe/{id}",
+  "request": {
+    "path": "/api/downloader/transcribe/00000000-0000-4000-8000-000000000000",
+    "json": {}
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "49"
+  },
+  "body": {
+    "detail": "Video hasil unduhan tidak ditemukan."
+  },
+  "known_bug": null
+}

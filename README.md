@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./frontend/public/brand-lockup.png" alt="Video to Transcript" width="560" />
+  <img src="./legacy/frontend/public/brand-lockup.png" alt="Video to Transcript" width="560" />
 </p>
 
 # Video to Transcript
@@ -16,6 +16,8 @@ Hasil dapat disalin dengan satu klik atau diunduh sebagai file `.txt` untuk dibe
 > **Penggunaan personal dan lokal.** Aplikasi ini ditujukan untuk satu pengguna di `localhost`. Tidak memiliki autentikasi, manajemen multi-user, ataupun perlindungan untuk deployment server publik. Jangan membuka port backend/frontend untuk jaringan publik. Pastikan Anda berhak mengunduh dan memproses media yang digunakan, serta mengikuti persyaratan platform dan hukum yang berlaku.
 
 **Aset brand:** `frontend/public/logo.webp` (logo di aplikasi), `frontend/public/favicon.ico` (ikon tab browser), dan `frontend/public/brand-lockup.png` (logo horizontal pada README). Semua aset berasal dari `logo.zip` yang disediakan pengguna.
+
+> **Rewrite v0.1.0 sedang berjalan.** Kode Python dan Next.js lama dipindahkan ke `legacy/`. Sampai backend Rust siap, jalankan backend dari folder `legacy/` (`..\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000`, dependensi: `legacy/backend/requirements.txt`) dan frontend dari `legacy/frontend/`. Path `backend/` dan `frontend/` pada petunjuk di bawah berada di dalam `legacy/`.
 
 ## 1. Prasyarat
 

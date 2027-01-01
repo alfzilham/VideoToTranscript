@@ -1,0 +1,42 @@
+{
+  "name": "inspect_direct",
+  "endpoint": "POST /api/downloader/inspect",
+  "request": {
+    "path": "/api/downloader/inspect",
+    "json": {
+      "url": "https://download.samplelib.com/mp4/sample-5s.mp4"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "609"
+  },
+  "body": {
+    "inspection_id": "f2034485-7b7b-4240-b2b3-34a138eb45be",
+    "platform": "direct",
+    "title": "sample-5s",
+    "duration_seconds": null,
+    "thumbnail_url": null,
+    "download_available": true,
+    "formats": [
+      {
+        "format_id": "original",
+        "label": "Original file (metadata diperiksa setelah unduhan)",
+        "width": null,
+        "height": null,
+        "fps": null,
+        "video_codec": null,
+        "video_bitrate_bps": null,
+        "manifest_bandwidth_bps": null,
+        "audio_codec": null,
+        "container": null,
+        "estimated_size_bytes": 2848208,
+        "native_original": true
+      }
+    ],
+    "recommended_format_id": "original",
+    "message": "Detail codec, resolusi, dan frame rate belum diketahui sampai file asli diunduh dan diperiksa."
+  },
+  "known_bug": null
+}

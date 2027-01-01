@@ -47,6 +47,7 @@ graphify-out/
 .python-version
 main.py
 !backend/main.py
+!legacy/backend/main.py
 pyproject.toml
 uv.lock
 .venv

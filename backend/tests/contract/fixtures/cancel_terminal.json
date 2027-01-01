@@ -1,0 +1,16 @@
+{
+  "name": "cancel_terminal",
+  "endpoint": "POST /api/jobs/{id}/cancel",
+  "request": {
+    "path": "/api/jobs/ea7d095f-e215-4f38-b8a6-5be712ffb411/cancel"
+  },
+  "status": 409,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "69"
+  },
+  "body": {
+    "detail": "Job sudah berstatus terminal dan tidak dapat dibatalkan."
+  },
+  "known_bug": null
+}

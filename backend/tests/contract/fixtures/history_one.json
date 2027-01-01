@@ -1,0 +1,40 @@
+{
+  "name": "history_one",
+  "endpoint": "GET /api/downloader/history",
+  "request": {
+    "path": "/api/downloader/history"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "735"
+  },
+  "body": [
+    {
+      "job_id": "8b59ca72-de70-464e-bad9-40815a055c58",
+      "filename": "sample-5s.mp4",
+      "title": "sample-5s",
+      "platform": "direct",
+      "file_size_bytes": 2848208,
+      "duration_seconds": 5.758549,
+      "width": 1920,
+      "height": 1080,
+      "fps": 30.0,
+      "video_codec": "h264",
+      "audio_codec": "aac",
+      "video_bitrate_bps": 3857402,
+      "audio_bitrate_bps": 127998,
+      "container": "mov,mp4,m4a,3gp,3g2,mj2",
+      "acquisition_method": "original_file",
+      "reencoded": false,
+      "full_decode_passed": true,
+      "sha256": "05bd857af7f70bf51b6aac1144046973bf3325c9101a554bc27dc9607dbbd8f5",
+      "file_url": "/api/downloader/file/8b59ca72-de70-464e-bad9-40815a055c58",
+      "preview_url": "/api/downloader/preview/8b59ca72-de70-464e-bad9-40815a055c58",
+      "status": "done",
+      "completed_at": "2027-01-01T08:35:09.325273+00:00",
+      "manifest_schema": 1
+    }
+  ],
+  "known_bug": null
+}

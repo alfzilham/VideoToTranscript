@@ -1,0 +1,24 @@
+{
+  "name": "upload_empty",
+  "endpoint": "POST /api/process/upload",
+  "request": {
+    "path": "/api/process/upload",
+    "form": {
+      "model": "small",
+      "language": "en"
+    },
+    "file": {
+      "name": "speech.wav",
+      "size": 0
+    }
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "32"
+  },
+  "body": {
+    "detail": "File upload kosong."
+  },
+  "known_bug": null
+}

@@ -1,0 +1,17 @@
+{
+  "name": "download_status_unknown",
+  "endpoint": "GET /api/downloader/status/{id}",
+  "request": {
+    "path": "/api/downloader/status/00000000-0000-4000-8000-000000000000"
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "44",
+    "x-error-code": "JOB_NOT_FOUND"
+  },
+  "body": {
+    "detail": "Job downloader tidak ditemukan."
+  },
+  "known_bug": null
+}

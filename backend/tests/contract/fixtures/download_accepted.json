@@ -1,0 +1,21 @@
+{
+  "name": "download_accepted",
+  "endpoint": "POST /api/downloader/download",
+  "request": {
+    "path": "/api/downloader/download",
+    "json": {
+      "inspection_id": "f2034485-7b7b-4240-b2b3-34a138eb45be",
+      "format_id": "original"
+    }
+  },
+  "status": 202,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "67"
+  },
+  "body": {
+    "job_id": "8b59ca72-de70-464e-bad9-40815a055c58",
+    "status": "queued"
+  },
+  "known_bug": null
+}

@@ -1,0 +1,23 @@
+{
+  "name": "url_foreign_origin",
+  "endpoint": "POST /api/process/url",
+  "request": {
+    "path": "/api/process/url",
+    "json": {
+      "url": "https://www.youtube.com/watch?v=jNQXAC9IVRw"
+    },
+    "headers": {
+      "Origin": "https://evil.example",
+      "Host": "evil.example"
+    }
+  },
+  "status": 202,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "49"
+  },
+  "body": {
+    "job_id": "5dff82de-5de5-4c16-81d8-9a64d8ea4fdf"
+  },
+  "known_bug": "B4"
+}

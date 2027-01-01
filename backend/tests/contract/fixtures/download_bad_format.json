@@ -1,0 +1,21 @@
+{
+  "name": "download_bad_format",
+  "endpoint": "POST /api/downloader/download",
+  "request": {
+    "path": "/api/downloader/download",
+    "json": {
+      "inspection_id": "f2034485-7b7b-4240-b2b3-34a138eb45be",
+      "format_id": "nope"
+    }
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "67",
+    "x-error-code": "QUALITY_UNAVAILABLE"
+  },
+  "body": {
+    "detail": "Pilihan kualitas tidak termasuk format yang diperiksa."
+  },
+  "known_bug": null
+}

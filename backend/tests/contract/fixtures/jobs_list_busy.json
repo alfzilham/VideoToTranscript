@@ -1,0 +1,70 @@
+{
+  "name": "jobs_list_busy",
+  "endpoint": "GET /api/jobs",
+  "request": {
+    "path": "/api/jobs"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "1219"
+  },
+  "body": [
+    {
+      "job_id": "2c3973b8-783e-4b38-9845-d2273fa76a1a",
+      "status": "transcribing",
+      "stage": "transcribing",
+      "progress": 55,
+      "queue_position": 0,
+      "created_at": 1798792349.1595395,
+      "updated_at": 1798792349.2098868,
+      "error_message": null,
+      "pipeline": "transcription"
+    },
+    {
+      "job_id": "bfaa0ccf-937c-4342-89d0-6d114ad57092",
+      "status": "queued",
+      "stage": "extracting",
+      "progress": 0,
+      "queue_position": 1,
+      "created_at": 1798792349.2229295,
+      "updated_at": 1798792349.256025,
+      "error_message": null,
+      "pipeline": "transcription"
+    },
+    {
+      "job_id": "9fb14b2f-f5f7-490e-ab4a-0f8bc1c62bcc",
+      "status": "error",
+      "stage": "error",
+      "progress": 0,
+      "queue_position": null,
+      "created_at": 1798792338.3808384,
+      "updated_at": 1798792338.3938782,
+      "error_message": "400: File upload kosong.",
+      "pipeline": "transcription"
+    },
+    {
+      "job_id": "21f87350-7329-4047-b198-19bf313faea6",
+      "status": "error",
+      "stage": "error",
+      "progress": 0,
+      "queue_position": null,
+      "created_at": 1798792338.45165,
+      "updated_at": 1798792338.4848983,
+      "error_message": "413: Ukuran file melebihi batas 5 MB.",
+      "pipeline": "transcription"
+    },
+    {
+      "job_id": "ea7d095f-e215-4f38-b8a6-5be712ffb411",
+      "status": "done",
+      "stage": "done",
+      "progress": 100,
+      "queue_position": null,
+      "created_at": 1798792338.503483,
+      "updated_at": 1798792348.8182144,
+      "error_message": null,
+      "pipeline": "transcription"
+    }
+  ],
+  "known_bug": null
+}
