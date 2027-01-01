@@ -179,20 +179,23 @@ fn detect_speech(model: &Path, samples: &[f32]) -> Result<Vec<(f64, f64)>, Strin
         .collect())
 }
 
+/// A model with the device it was loaded on.
+type Loaded = (PathBuf, Option<usize>, Arc<WhisperContext>);
+
 /// Keeps the last model loaded between jobs.
 #[derive(Default)]
 pub struct Whisper {
-    loaded: Mutex<Option<(PathBuf, Arc<WhisperContext>)>>,
+    loaded: Mutex<Option<Loaded>>,
 }
 
 impl Whisper {
-    fn context(&self, model: &Path) -> Result<Arc<WhisperContext>, String> {
+    fn context(&self, model: &Path, gpu: Option<usize>) -> Result<Arc<WhisperContext>, String> {
         let mut loaded = self
             .loaded
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if let Some((path, context)) = loaded.as_ref() {
-            if path == model {
+        if let Some((path, device, context)) = loaded.as_ref() {
+            if path == model && *device == gpu {
                 return Ok(context.clone());
             }
         }
@@ -202,7 +205,8 @@ impl Whisper {
             return Err(format!("Model Whisper belum diunduh: {}", model.display()));
         }
         let mut params = WhisperContextParameters::default();
-        params.use_gpu(cfg!(feature = "vulkan"));
+        params.use_gpu(gpu.is_some());
+        params.gpu_device(gpu.unwrap_or(0) as i32);
         // DTW needs flash attention off, which is also faster on the Radeon iGPU.
         params.flash_attn(false);
         if let Some(model_preset) = dtw_preset(model) {
@@ -212,15 +216,17 @@ impl Whisper {
             });
         }
         let context = Arc::new(WhisperContext::new_with_params(model, params).map_err(failed)?);
-        *loaded = Some((model.to_path_buf(), context.clone()));
+        *loaded = Some((model.to_path_buf(), gpu, context.clone()));
         Ok(context)
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub fn transcribe(
         &self,
         model: &Path,
         audio: &Path,
         options: &TranscribeOptions,
+        gpu: Option<usize>,
         cancel: &CancelToken,
         progress: Arc<Progress>,
     ) -> Result<Vec<Segment>, String> {
@@ -237,7 +243,7 @@ impl Whisper {
             samples.resize(samples.len().max(17_600), 0.0);
             timeline = Some(map);
         }
-        let context = self.context(model)?;
+        let context = self.context(model, gpu)?;
         let mut state = context.create_state().map_err(failed)?;
 
         let mut params = FullParams::new(SamplingStrategy::BeamSearch {

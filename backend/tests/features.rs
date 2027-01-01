@@ -132,6 +132,8 @@ fn server(mode: Mode) -> Server {
     let config = Arc::new(Config {
         work_root: dir.join("work"),
         download_dir: dir.join("downloads"),
+        data_dir: dir.join("data"),
+        models_dir: dir.join("models"),
         ..Config::default()
     });
     let store = Arc::new(JobStore::open(&dir.join("jobs.sqlite3")).unwrap());
@@ -353,4 +355,61 @@ fn cleanup_removes_only_what_is_old_or_half_done() {
 
 fn server_default_retention() -> u64 {
     Config::default().retention_days
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn reports_components_and_saves_the_device_choice() {
+    let server = server(Mode::Succeed);
+    let (status, system) = server.json(Method::GET, "/api/system").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(system["device"], "auto");
+    let keys: Vec<&str> = system["components"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["key"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        keys,
+        [
+            "ffmpeg",
+            "yt-dlp",
+            "deno",
+            "model-small",
+            "model-medium",
+            "model-vad"
+        ]
+    );
+
+    let choose = |device: &str| {
+        server.send(
+            Method::POST,
+            "/api/system/device",
+            Some(json!({ "device": device })),
+            None,
+        )
+    };
+    assert_eq!(choose("cpu").await.0, StatusCode::OK);
+    let (_, system) = server.json(Method::GET, "/api/system").await;
+    assert_eq!(
+        (system["device"].as_str(), system["selected"].as_str()),
+        (Some("cpu"), Some("CPU"))
+    );
+    assert_eq!(choose("banana").await.0, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(
+        server
+            .json(Method::POST, "/api/system/components/nope")
+            .await
+            .0,
+        StatusCode::NOT_FOUND
+    );
+    let (status, _, _) = server
+        .send(
+            Method::POST,
+            "/api/system/components/model-small",
+            None,
+            Some("http://evil.test"),
+        )
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
 }

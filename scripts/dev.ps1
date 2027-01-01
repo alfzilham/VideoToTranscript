@@ -8,6 +8,7 @@ cargo build
 if ($LASTEXITCODE -ne 0) { Pop-Location; throw "cargo build failed" }
 Pop-Location
 
+$env:VTT_NO_BROWSER = "1"
 $backend = Start-Process (Join-Path $env:CARGO_TARGET_DIR "debug\vtt-backend.exe") -WorkingDirectory $root -NoNewWindow -PassThru
 try {
     Push-Location (Join-Path $root "frontend")

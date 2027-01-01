@@ -151,6 +151,17 @@ fn run_job(
         })
     };
 
+    if engine.needs_download(&payload.model, payload.vad) {
+        stage(JobStatus::Preparing, 0)?;
+        engine.prepare(
+            &payload.model,
+            payload.vad,
+            cancel,
+            &*reporter(JobStatus::Preparing),
+        )?;
+        check()?;
+    }
+
     // Subtitles carry no word times, so asking for those means listening.
     if let (Some(url), true, false) = (&payload.url, payload.subtitles, payload.word_timestamps) {
         stage(JobStatus::Downloading, 2)?;

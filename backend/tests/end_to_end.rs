@@ -4,6 +4,12 @@ use std::{process::Command, sync::Arc};
 
 use common::*;
 use serde_json::Value;
+use vtt_backend::services::{
+    components::{catalogue, Components},
+    device,
+    downloader::net::{Fetcher, Guard},
+    settings::Settings,
+};
 use vtt_backend::{
     config::Config,
     models::{
@@ -39,7 +45,15 @@ fn transcribes_synthesised_speech_like_the_legacy_backend() {
 
     let config = Config::from_env().unwrap();
     let store = Arc::new(JobStore::open(&dir.join("jobs.sqlite3")).unwrap());
-    let queue = Queue::start(store.clone(), Arc::new(SystemEngine::new(Arc::new(config))));
+    let config = Arc::new(config);
+    let components = Arc::new(Components::new(
+        config.data_dir.join("components"),
+        catalogue(&config),
+        Fetcher::new(Guard::public()),
+    ));
+    let settings = Arc::new(Settings::load("none.json".into(), device::list()));
+    let engine = Arc::new(SystemEngine::new(config, components, settings));
+    let queue = Queue::start(store.clone(), engine);
     let workdir = dir.join("work");
     std::fs::create_dir_all(&workdir).unwrap();
     let id = queue

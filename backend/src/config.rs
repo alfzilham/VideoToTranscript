@@ -3,6 +3,8 @@ use std::path::PathBuf;
 
 #[derive(Clone, Debug)]
 pub struct Config {
+    /// Settings, models, downloaded programs and the job database.
+    pub data_dir: PathBuf,
     pub port: u16,
     pub max_upload_bytes: u64,
     /// Origins besides this server's own that a browser may call from (frontend dev server).
@@ -38,10 +40,27 @@ fn data_dir() -> PathBuf {
     })
 }
 
+/// The folder of the program when it was unpacked from the Windows package.
+pub fn packaged_dir() -> Option<PathBuf> {
+    let folder = std::env::current_exe().ok()?.parent()?.to_path_buf();
+    folder
+        .join("frontend")
+        .join("dist")
+        .is_dir()
+        .then_some(folder)
+}
+
+/// Pages and downloads sit next to a packaged program, else in the working directory.
+fn base_dir() -> PathBuf {
+    packaged_dir().unwrap_or_default()
+}
+
 impl Default for Config {
     fn default() -> Self {
         let data = data_dir();
+        let base = base_dir();
         Self {
+            data_dir: data.clone(),
             port: 8000,
             max_upload_bytes: 2 * 1024 * 1024 * 1024,
             origins: vec![
@@ -54,8 +73,8 @@ impl Default for Config {
             ffmpeg: "ffmpeg".into(),
             ytdlp: "yt-dlp".into(),
             ffprobe: "ffprobe".into(),
-            frontend_dir: "frontend/dist".into(),
-            download_dir: "downloads".into(),
+            frontend_dir: base.join("frontend").join("dist"),
+            download_dir: base.join("downloads"),
             download_max_bytes: 10 * 1024 * 1024 * 1024,
             inspection_ttl: std::time::Duration::from_secs(900),
             retention_days: 0,
