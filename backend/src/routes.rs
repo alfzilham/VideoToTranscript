@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use axum::{
     extract::{DefaultBodyLimit, Request, State},
-    http::{header, HeaderValue, Method, StatusCode},
+    http::{header, HeaderName, HeaderValue, Method, StatusCode},
     middleware::{from_fn_with_state, Next},
     response::{IntoResponse, Response},
     routing::{get, post},
@@ -13,9 +13,14 @@ use tower_http::cors::CorsLayer;
 
 use crate::{
     config::Config,
-    controllers::{jobs, process},
+    controllers::{downloader, jobs, process},
     models::store::JobStore,
-    services::{language::LANGUAGES, queue::Queue, security::is_allowed_request},
+    services::{
+        downloader::{jobs::DownloadManager, Downloader},
+        language::LANGUAGES,
+        queue::Queue,
+        security::is_allowed_request,
+    },
     views::error::ApiError,
 };
 
@@ -24,6 +29,28 @@ pub struct AppState {
     pub config: Arc<Config>,
     pub store: Arc<JobStore>,
     pub queue: Queue,
+    pub downloader: Arc<dyn Downloader>,
+    pub downloads: DownloadManager,
+    pub inspections: downloader::Inspections,
+}
+
+impl AppState {
+    pub fn new(
+        config: Arc<Config>,
+        store: Arc<JobStore>,
+        queue: Queue,
+        downloader: Arc<dyn Downloader>,
+    ) -> Self {
+        let downloads = DownloadManager::new(&config, downloader.clone());
+        Self {
+            config,
+            store,
+            queue,
+            downloader,
+            downloads,
+            inspections: Default::default(),
+        }
+    }
 }
 
 fn allowed(config: &Config, request: &Request) -> bool {
@@ -59,7 +86,9 @@ pub fn app(state: AppState) -> Router {
     let cors = CorsLayer::new()
         .allow_origin(origins)
         .allow_methods([Method::GET, Method::POST])
-        .allow_headers([header::CONTENT_TYPE]);
+        .allow_headers([header::CONTENT_TYPE])
+        // The frontend dev server reads the downloader's error codes.
+        .expose_headers([HeaderName::from_static("x-error-code")]);
     Router::new()
         .route("/api/process/url", post(process::url))
         // The upload handler enforces its own size limit while streaming to disk.
@@ -78,7 +107,23 @@ pub fn app(state: AppState) -> Router {
             "/api/transcription/languages",
             get(|| async { Json(serde_json::json!({ "languages": &LANGUAGES[..] })) }),
         )
+        .nest("/api/downloader", downloader_routes())
         .layer(cors)
         .layer(from_fn_with_state(state.clone(), guard))
         .with_state(state)
+}
+
+fn downloader_routes() -> Router<AppState> {
+    Router::new()
+        .route("/inspect", post(downloader::inspect))
+        .route("/download", post(downloader::download))
+        .route("/status/{id}", get(downloader::status))
+        .route("/result/{id}", get(downloader::result))
+        .route("/file/{id}", get(downloader::file))
+        .route("/preview/{id}", get(downloader::preview))
+        .route("/metadata/{id}", get(downloader::metadata))
+        .route("/cancel/{id}", post(downloader::cancel))
+        .route("/transcribe/{id}", post(downloader::transcribe))
+        .route("/history", get(downloader::history))
+        .route("/queue", get(downloader::queue))
 }

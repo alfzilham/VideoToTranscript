@@ -15,7 +15,10 @@ use vtt_backend::{
     config::Config,
     models::{job::JobStatus, store::JobStore},
     routes::{app, AppState},
-    services::queue::Queue,
+    services::{
+        downloader::{net::Guard, system::SystemDownloader},
+        queue::Queue,
+    },
 };
 
 const HOST: &str = "127.0.0.1:8000";
@@ -32,17 +35,18 @@ fn server(mode: Mode) -> Server {
     let config = Config {
         max_upload_bytes: 5 * 1024 * 1024,
         work_root: dir.join("work"),
+        download_dir: dir.join("downloads"),
         ..Config::default()
     };
     let store = Arc::new(JobStore::open(&dir.join("jobs.sqlite3")).unwrap());
     let queue = Queue::start(store.clone(), FakeEngine::new(mode));
     let work_root = config.work_root.clone();
     Server {
-        router: app(AppState {
-            config: Arc::new(config),
-            store: store.clone(),
-            queue,
-        }),
+        router: {
+            let config = Arc::new(config);
+            let downloader = Arc::new(SystemDownloader::new(&config, Guard::public()));
+            app(AppState::new(config, store.clone(), queue, downloader))
+        },
         store,
         work_root,
     }

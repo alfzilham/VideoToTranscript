@@ -45,8 +45,7 @@ pub async fn worker_status(State(state): State<AppState>) -> Reply {
     let active = state.store.active()?;
     Ok(Json(json!({
         "transcription": view::worker("transcription", active.as_ref(), &state.store.queued()?),
-        // The downloader queue arrives with the downloader routes.
-        "download": view::worker("download", None, &[]),
+        "download": crate::views::download::queue(state.downloads.worker_status()),
     })))
 }
 
