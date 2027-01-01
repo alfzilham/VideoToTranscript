@@ -32,15 +32,21 @@ async fn serve() -> Result<(), String> {
     let queue = Queue::start(store.clone(), Arc::new(SystemEngine::new(config.clone())));
     println!("Video to Transcript: http://127.0.0.1:{}", config.port);
     let downloader = Arc::new(SystemDownloader::new(&config, Guard::public()));
-    axum::serve(
-        listener,
-        app(AppState::new(config, store, queue, downloader)),
-    )
-    .with_graceful_shutdown(async {
-        let _ = tokio::signal::ctrl_c().await;
-    })
-    .await
-    .map_err(|e| e.to_string())
+    let state = AppState::new(config.clone(), store.clone(), queue, downloader);
+    if config.retention_days > 0 {
+        let age = std::time::Duration::from_secs(config.retention_days.saturating_mul(86_400));
+        let transcripts = store
+            .purge_older_than(age)
+            .map_err(|e| format!("Database antrean gagal: {e}"))?;
+        let downloads = state.downloads.purge_older_than(age);
+        println!("Pembersihan otomatis: {transcripts} transkrip dan {downloads} unduhan dihapus.");
+    }
+    axum::serve(listener, app(state))
+        .with_graceful_shutdown(async {
+            let _ = tokio::signal::ctrl_c().await;
+        })
+        .await
+        .map_err(|e| e.to_string())
 }
 
 /// `vtt-backend auth google-drive|twitch`

@@ -3,6 +3,7 @@ use vtt_backend::services::security::{is_allowed_request, is_youtube_url};
 
 fn segment(start: f64, text: &str) -> Segment {
     Segment {
+        end: start + 1.0,
         start,
         text: text.into(),
         words: Vec::new(),

@@ -6,7 +6,7 @@ use axum::{
     http::{header, HeaderName, HeaderValue, Method, StatusCode},
     middleware::{from_fn_with_state, Next},
     response::{IntoResponse, Response},
-    routing::{get, post},
+    routing::{delete, get, post},
     Json, Router,
 };
 use tower_http::{cors::CorsLayer, services::ServeDir};
@@ -85,7 +85,7 @@ pub fn app(state: AppState) -> Router {
         .collect();
     let cors = CorsLayer::new()
         .allow_origin(origins)
-        .allow_methods([Method::GET, Method::POST])
+        .allow_methods([Method::GET, Method::POST, Method::DELETE])
         .allow_headers([header::CONTENT_TYPE])
         // The frontend dev server reads the downloader's error codes.
         .expose_headers([HeaderName::from_static("x-error-code")]);
@@ -98,7 +98,10 @@ pub fn app(state: AppState) -> Router {
         )
         .route("/api/status/{id}", get(jobs::status))
         .route("/api/jobs", get(jobs::list))
-        .route("/api/jobs/{id}", get(jobs::detail))
+        .route("/api/jobs/{id}", get(jobs::detail).delete(jobs::delete))
+        .route("/api/history", get(jobs::history))
+        .route("/api/result/{id}/srt", get(jobs::srt))
+        .route("/api/result/{id}/vtt", get(jobs::vtt))
         .route("/api/jobs/{id}/cancel", post(jobs::cancel))
         .route("/api/result/{id}", get(jobs::result))
         .route("/api/result/{id}/json", get(jobs::export))
@@ -127,5 +130,6 @@ fn downloader_routes() -> Router<AppState> {
         .route("/cancel/{id}", post(downloader::cancel))
         .route("/transcribe/{id}", post(downloader::transcribe))
         .route("/history", get(downloader::history))
+        .route("/history/{id}", delete(downloader::delete))
         .route("/queue", get(downloader::queue))
 }

@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { formatBitrate, formatBytes, formatDuration, totalBitrate } from "../src/models/format.ts";
 import { fileError, isYoutubeUrl, parseClip } from "../src/models/input.ts";
-import { downloadState, transcriptionState } from "../src/models/status.ts";
+import { downloadState, queueLabel, transcriptionState } from "../src/models/status.ts";
 
 const TRANSCRIPTION = ["queued", "preparing", "downloading", "extracting", "transcribing", "cancelling", "done", "error", "cancelled", "interrupted"];
 const DOWNLOAD = ["queued", "downloading", "muxing", "validating", "done", "error", "cancelled", "interrupted"];
@@ -63,4 +63,10 @@ test("formats sizes, times and bit rates", () => {
   assert.equal(formatBitrate(127998), "128 kbps");
   assert.equal(totalBitrate(1000, 8), 1000);
   assert.equal(totalBitrate(1000, null), null);
+});
+
+test("a waiting job shows its place in the queue", () => {
+  assert.equal(queueLabel(transcriptionState("queued"), 2), "Menunggu antrean... (posisi 2)");
+  assert.equal(queueLabel(transcriptionState("queued"), null), "Menunggu antrean...");
+  assert.equal(queueLabel(transcriptionState("transcribing"), 0), "Mentranskripsi...");
 });

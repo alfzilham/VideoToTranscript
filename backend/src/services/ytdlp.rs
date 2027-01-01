@@ -7,7 +7,9 @@ use std::{
 
 use super::{
     engine::{CancelToken, Progress},
+    formatter::Segment,
     process::{run, RunError},
+    subtitles::{choose_track, parse_json3},
 };
 
 const TIMEOUT: Duration = Duration::from_secs(4 * 3600);
@@ -40,6 +42,65 @@ pub fn parse_line(line: &str) -> Option<Line> {
     }
     line.contains("larger than max-filesize")
         .then_some(Line::TooLarge)
+}
+
+/// The chosen subtitle track with the title, or `None` when there is none to use.
+/// A failure here also means `None`: listening to the video reports the real problem.
+pub fn fetch_subtitles(
+    ytdlp: &Path,
+    url: &str,
+    dir: &Path,
+    language: Option<&str>,
+    cancel: &CancelToken,
+) -> Result<Option<(Vec<Segment>, String)>, String> {
+    let base = || {
+        let mut command = Command::new(ytdlp);
+        command.args([
+            "--no-playlist",
+            "--no-warnings",
+            "--encoding",
+            "utf-8",
+            "--socket-timeout",
+            "30",
+        ]);
+        command
+    };
+    let quick = Duration::from_secs(120);
+    let mut listing = base();
+    listing.args(["-J", "--", url]);
+    let mut json = String::new();
+    let listed = run(listing, cancel, quick, &mut |line| json.push_str(line));
+    let info: serde_json::Value = serde_json::from_str(&json).unwrap_or_default();
+    let (Ok(_), Some(track)) = (listed, choose_track(&info, language)) else {
+        return Ok(None);
+    };
+    let mut command = base();
+    command
+        .arg("--skip-download")
+        .arg(if track.automatic {
+            "--write-auto-subs"
+        } else {
+            "--write-subs"
+        })
+        .args(["--sub-langs", &track.language, "--sub-format", "json3"])
+        .arg("-P")
+        .arg(dir)
+        .args(["-o", "subs.%(ext)s", "--", url]);
+    if run(command, cancel, quick, &mut |_| {}).is_err() {
+        return Ok(None);
+    }
+    let file = dir.join(format!("subs.{}.json3", track.language));
+    let Some(segments) = std::fs::read_to_string(file)
+        .ok()
+        .and_then(|text| parse_json3(&text).ok())
+    else {
+        return Ok(None);
+    };
+    let title = info["title"]
+        .as_str()
+        .unwrap_or("youtube-video")
+        .to_string();
+    Ok(Some((segments, title)))
 }
 
 pub fn fetch_audio(

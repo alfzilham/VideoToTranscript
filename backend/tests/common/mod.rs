@@ -25,11 +25,12 @@ pub enum Mode {
     HangTranscribing,
 }
 
-pub struct FakeEngine(pub Mutex<Mode>);
+/// The second field is what the video offers as subtitles.
+pub struct FakeEngine(pub Mutex<Mode>, pub Mutex<Option<Vec<Segment>>>);
 
 impl FakeEngine {
     pub fn new(mode: Mode) -> Arc<Self> {
-        Arc::new(Self(Mutex::new(mode)))
+        Arc::new(Self(Mutex::new(mode), Mutex::new(None)))
     }
     fn mode(&self) -> Mode {
         *self.0.lock().unwrap()
@@ -46,6 +47,21 @@ fn hang(cancel: &CancelToken) -> String {
 }
 
 impl Engine for FakeEngine {
+    fn subtitles(
+        &self,
+        _url: &str,
+        _dir: &Path,
+        _language: Option<&str>,
+        _cancel: &CancelToken,
+    ) -> Result<Option<(Vec<Segment>, String)>, String> {
+        Ok(self
+            .1
+            .lock()
+            .unwrap()
+            .clone()
+            .map(|s| (s, "A video".into())))
+    }
+
     fn fetch(
         &self,
         _url: &str,
@@ -87,6 +103,7 @@ impl Engine for FakeEngine {
             }
             _ => Ok(vec![Segment {
                 start: 1.0,
+                end: 2.0,
                 text: " Hello world.".into(),
                 words: vec![Word {
                     word: " Hello".into(),

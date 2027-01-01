@@ -6,6 +6,8 @@ pub mod language;
 pub mod process;
 pub mod queue;
 pub mod security;
+pub mod subtitles;
 pub mod system;
+pub mod vad;
 pub mod whisper;
 pub mod ytdlp;

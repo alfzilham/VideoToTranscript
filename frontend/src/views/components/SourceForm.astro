@@ -10,14 +10,16 @@
       <label for="youtube-url">URL video YouTube</label>
       <input id="youtube-url" type="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="url" aria-describedby="url-helper input-error" />
       <span class="helper" id="url-helper">Video publik yang dapat diakses yt-dlp.</span>
+      <label><input type="checkbox" id="use-subtitles" /> Pakai subtitle bawaan YouTube bila ada</label>
+      <span class="helper">Jauh lebih cepat. Tanpa subtitle, atau dengan word-level timestamps, audio tetap ditranskripsi.</span>
     </div>
     <div id="panel-upload" role="tabpanel" aria-labelledby="tab-upload" class="field" hidden>
       <label for="video-file">File video atau audio</label>
       <div class="dropzone" id="dropzone">
-        <input id="video-file" type="file" accept=".mp4,.mkv,.mov,.webm,.mp3,.wav" aria-describedby="file-helper input-error" />
+        <input id="video-file" type="file" multiple accept=".mp4,.mkv,.mov,.webm,.mp3,.wav" aria-describedby="file-helper input-error" />
         <div class="upload-copy" aria-hidden="true">
           <span class="upload-glyph">+</span>
-          <strong id="file-name">Klik atau tarik file ke sini</strong>
+          <strong id="file-name">Klik atau tarik satu atau beberapa file ke sini</strong>
           <span id="file-note">MP4, MKV, MOV, WEBM, MP3, WAV</span>
         </div>
       </div>
@@ -33,6 +35,10 @@
     <div class="field model-field">
       <label><input type="checkbox" id="word-timestamps" /> Word-level timestamps</label>
       <span class="helper">Opsional; inferensi membutuhkan waktu lebih lama.</span>
+    </div>
+    <div class="field model-field">
+      <label><input type="checkbox" id="skip-silence" /> Lewati bagian hening (VAD)</label>
+      <span class="helper">Mengurangi teks yang mengada-ada pada jeda panjang.</span>
     </div>
     <div class="field model-field">
       <label for="clip-start">Rentang klip lokal (detik, opsional)</label>

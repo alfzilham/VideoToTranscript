@@ -39,3 +39,7 @@ const DOWNLOAD: Record<string, JobState> = {
 
 export const transcriptionState = (status: string): JobState => TRANSCRIPTION[status] ?? running(status);
 export const downloadState = (status: string): JobState => DOWNLOAD[status] ?? running(status);
+
+/** The label with the place in the queue while the job waits. */
+export const queueLabel = (state: JobState, position: number | null | undefined): string =>
+  position ? `${state.label} (posisi ${position})` : state.label;

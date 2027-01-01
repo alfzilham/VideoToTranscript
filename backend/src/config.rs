@@ -20,6 +20,8 @@ pub struct Config {
     pub download_dir: PathBuf,
     pub download_max_bytes: u64,
     pub inspection_ttl: std::time::Duration,
+    /// Finished transcripts and downloads older than this are deleted at start; 0 keeps them.
+    pub retention_days: u64,
     pub mux_timeout: std::time::Duration,
 }
 
@@ -56,6 +58,7 @@ impl Default for Config {
             download_dir: "downloads".into(),
             download_max_bytes: 10 * 1024 * 1024 * 1024,
             inspection_ttl: std::time::Duration::from_secs(900),
+            retention_days: 0,
             mux_timeout: std::time::Duration::from_secs(3600),
         }
     }
@@ -118,6 +121,11 @@ impl Config {
         }
         if let Some(value) = seconds("VTT_YOUTUBE_MUX_TIMEOUT_SECONDS") {
             config.mux_timeout = std::time::Duration::from_secs(value.max(1));
+        }
+        if let Some(value) = var("VTT_RETENTION_DAYS") {
+            config.retention_days = value
+                .parse()
+                .map_err(|_| "VTT_RETENTION_DAYS harus berupa angka.")?;
         }
         Ok(config)
     }

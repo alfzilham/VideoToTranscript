@@ -10,7 +10,7 @@ use vtt_backend::services::{
     engine::CancelToken,
     ffmpeg::{extract_audio, wav_samples},
     process::{run, RunError},
-    whisper::{group_words, Token},
+    whisper::{cue_end, group_words, Token},
     ytdlp::{parse_line, Line},
 };
 
@@ -217,4 +217,18 @@ fn a_word_never_ends_before_it_starts() {
     let words = group_words(&[timed(b" The", 474), timed(b" end", 470)], 500, false);
     assert!(words.iter().all(|w| w.end >= w.start), "{words:?}");
     assert_eq!((words[0].start, words[0].end), (5.0, 5.0));
+}
+
+#[test]
+fn a_subtitle_ends_with_its_last_word_not_after_the_silence() {
+    let word = |end: f64| vtt_backend::models::job::Word {
+        word: " a".into(),
+        start: 0.0,
+        end,
+        probability: 1.0,
+    };
+    assert_eq!(cue_end(0.0, 10.0, &[word(1.0), word(2.5)]), 2.5);
+    assert_eq!(cue_end(0.0, 2.0, &[word(3.0)]), 2.0);
+    assert_eq!(cue_end(5.0, 7.0, &[word(5.0)]), 7.0);
+    assert_eq!(cue_end(5.0, 7.0, &[]), 7.0);
 }

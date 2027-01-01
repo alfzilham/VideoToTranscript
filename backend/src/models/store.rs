@@ -1,9 +1,14 @@
 //! SQLite persistence for the transcription queue.
-use std::{path::Path, sync::Mutex, time::SystemTime};
+use std::{
+    path::Path,
+    sync::Mutex,
+    time::{Duration, SystemTime},
+};
 
 use rusqlite::{params, Connection, OptionalExtension, Row};
 
 use super::job::{Job, JobStatus, Payload, Word};
+use crate::services::formatter::Segment;
 
 const ACTIVE: &str = "('downloading','extracting','transcribing','cancelling')";
 const TERMINAL: &str = "('done','error','cancelled','interrupted')";
@@ -12,10 +17,18 @@ pub enum Outcome {
     Done {
         transcript: String,
         words: Option<Vec<Word>>,
+        segments: Vec<Segment>,
         filename: String,
     },
     Error(String),
     Cancelled,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Deletion {
+    Deleted,
+    Unfinished,
+    Unknown,
 }
 
 pub type Result<T> = rusqlite::Result<T>;
@@ -53,6 +66,13 @@ impl JobStore {
             );
             CREATE INDEX IF NOT EXISTS jobs_status ON jobs(status);",
         )?;
+        // Added after the first 0.1 builds.
+        if connection
+            .prepare("SELECT segments_json FROM jobs LIMIT 0")
+            .is_err()
+        {
+            connection.execute_batch("ALTER TABLE jobs ADD COLUMN segments_json TEXT")?;
+        }
         Ok(Self {
             connection: Mutex::new(connection),
         })
@@ -171,12 +191,15 @@ impl JobStore {
 
     /// The first terminal state wins.
     pub fn finish(&self, id: &str, outcome: Outcome) -> Result<()> {
+        let mut timed = None;
         let (status, error, transcript, words, filename) = match outcome {
             Outcome::Done {
                 transcript,
                 words,
+                segments,
                 filename,
             } => {
+                timed = Some(serde_json::to_string(&segments).unwrap_or_default());
                 let words = words.map(|w| serde_json::to_string(&w).unwrap_or_default());
                 (
                     JobStatus::Done,
@@ -198,10 +221,10 @@ impl JobStore {
         self.db().execute(
             &format!(
                 "UPDATE jobs SET status=?2,stage=?2,progress=CASE WHEN ?2='done' THEN 100 ELSE progress END,\
-                 error_message=?3,transcript=?4,words_json=?5,filename_suggestion=?6,updated_at=?7 \
+                 error_message=?3,transcript=?4,words_json=?5,filename_suggestion=?6,updated_at=?7,segments_json=?8 \
                  WHERE id=?1 AND status NOT IN {TERMINAL}"
             ),
-            params![id, status.as_str(), error, transcript, words, filename, now()],
+            params![id, status.as_str(), error, transcript, words, filename, now(), timed],
         )?;
         Ok(())
     }
@@ -216,8 +239,39 @@ impl JobStore {
         Ok(json.and_then(|j| serde_json::from_str(&j).ok()))
     }
 
+    /// Finished jobs, newest first.
+    pub fn history(&self) -> Result<Vec<Job>> {
+        self.select("WHERE status='done' ORDER BY created_at DESC, rowid DESC")
+    }
+
+    /// Forget a finished job; unfinished ones must be cancelled first.
+    pub fn delete(&self, id: &str) -> Result<Deletion> {
+        let removed = self.db().execute(
+            &format!("DELETE FROM jobs WHERE id=?1 AND status IN {TERMINAL}"),
+            [id],
+        )?;
+        Ok(match removed {
+            0 if self.get(id)?.is_some() => Deletion::Unfinished,
+            0 => Deletion::Unknown,
+            _ => Deletion::Deleted,
+        })
+    }
+
+    pub fn purge_older_than(&self, age: Duration) -> Result<usize> {
+        self.db().execute(
+            &format!("DELETE FROM jobs WHERE status IN {TERMINAL} AND updated_at<?1"),
+            params![now() - age.as_secs_f64()],
+        )
+    }
+
     /// At startup: work that was running cannot resume; queued work continues if its input still exists.
     pub fn recover(&self) -> Result<()> {
+        // The work folders of interrupted jobs are of no further use.
+        for job in self.select(&format!("WHERE status IN {ACTIVE}"))? {
+            if let Some(payload) = self.payload(&job.id)? {
+                remove_workdir(&payload);
+            }
+        }
         self.db().execute(
             &format!(
                 "UPDATE jobs SET status='interrupted',stage='interrupted',\
@@ -240,6 +294,16 @@ impl JobStore {
     }
 }
 
+/// Only ever a folder this program created for a job.
+pub fn remove_workdir(payload: &Payload) {
+    let name = payload.workdir.file_name().and_then(|n| n.to_str());
+    if name.is_some_and(|n| n.starts_with("vtt-")) && payload.workdir.is_dir() {
+        if let Err(error) = std::fs::remove_dir_all(&payload.workdir) {
+            eprintln!("could not remove {}: {error}", payload.workdir.display());
+        }
+    }
+}
+
 fn read_job(row: &Row<'_>) -> Result<(i64, Job)> {
     let status: String = row.get("status")?;
     let words: Option<String> = row.get("words_json")?;
@@ -254,6 +318,9 @@ fn read_job(row: &Row<'_>) -> Result<(i64, Job)> {
             transcript: row.get("transcript")?,
             words: words.and_then(|w| serde_json::from_str(&w).ok()),
             filename_suggestion: row.get("filename_suggestion")?,
+            segments: row
+                .get::<_, Option<String>>("segments_json")?
+                .and_then(|s| serde_json::from_str(&s).ok()),
             created_at: row.get("created_at")?,
             updated_at: row.get("updated_at")?,
             queue_position: None,

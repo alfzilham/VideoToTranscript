@@ -9,7 +9,7 @@ use super::{
     ffmpeg::extract_audio,
     formatter::Segment,
     whisper::Whisper,
-    ytdlp::fetch_audio,
+    ytdlp::{fetch_audio, fetch_subtitles},
 };
 use crate::config::Config;
 
@@ -28,6 +28,16 @@ impl SystemEngine {
 }
 
 impl Engine for SystemEngine {
+    fn subtitles(
+        &self,
+        url: &str,
+        dir: &Path,
+        language: Option<&str>,
+        cancel: &CancelToken,
+    ) -> Result<Option<(Vec<Segment>, String)>, String> {
+        fetch_subtitles(&self.config.ytdlp, url, dir, language, cancel)
+    }
+
     fn fetch(
         &self,
         url: &str,

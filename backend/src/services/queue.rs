@@ -7,11 +7,11 @@ use std::{
 
 use super::{
     engine::{CancelToken, Engine, Progress, TranscribeOptions},
-    formatter::{format_segments, safe_filename},
+    formatter::{format_segments, safe_filename, Segment},
 };
 use crate::models::{
     job::{JobStatus, Payload},
-    store::{JobStore, Outcome, Result},
+    store::{remove_workdir, JobStore, Outcome, Result},
 };
 
 #[derive(Debug, PartialEq, Eq)]
@@ -89,16 +89,6 @@ impl Queue {
     }
 }
 
-fn remove_workdir(payload: &Payload) {
-    // Only ever a folder this program created for the job.
-    let ours = payload.workdir.file_name().is_some();
-    if ours && payload.workdir.is_dir() {
-        if let Err(error) = std::fs::remove_dir_all(&payload.workdir) {
-            eprintln!("could not remove {}: {error}", payload.workdir.display());
-        }
-    }
-}
-
 fn run_queue(inner: &Arc<Inner>) {
     loop {
         let mut current = inner.current();
@@ -161,6 +151,19 @@ fn run_job(
         })
     };
 
+    // Subtitles carry no word times, so asking for those means listening.
+    if let (Some(url), true, false) = (&payload.url, payload.subtitles, payload.word_timestamps) {
+        stage(JobStatus::Downloading, 2)?;
+        let found = engine.subtitles(url, &payload.workdir, payload.language.as_deref(), cancel)?;
+        check()?;
+        if let Some((mut segments, title)) = found.filter(|(segments, _)| !segments.is_empty()) {
+            if let Some((start, end)) = payload.start_seconds.zip(payload.end_seconds) {
+                segments.retain(|s| s.end > start && s.start < end);
+            }
+            return Ok(done(segments, &title, false));
+        }
+    }
+
     let (source, title) = match &payload.url {
         Some(url) => {
             stage(JobStatus::Downloading, 2)?;
@@ -190,6 +193,7 @@ fn run_job(
     let options = TranscribeOptions {
         model: payload.model.clone(),
         language: payload.language.clone(),
+        vad: payload.vad,
     };
     let mut segments =
         engine.transcribe(&audio, &options, cancel, reporter(JobStatus::Transcribing))?;
@@ -198,18 +202,21 @@ fn run_job(
     let offset = payload.start_seconds.unwrap_or(0.0);
     for segment in &mut segments {
         segment.start += offset;
+        segment.end += offset;
         for word in &mut segment.words {
             word.start += offset;
             word.end += offset;
         }
     }
-    let transcript = format_segments(&segments);
-    let words = payload
-        .word_timestamps
-        .then(|| segments.into_iter().flat_map(|s| s.words).collect());
-    Ok(Outcome::Done {
-        transcript,
+    Ok(done(segments, &title, payload.word_timestamps))
+}
+
+fn done(segments: Vec<Segment>, title: &str, word_timestamps: bool) -> Outcome {
+    let words = word_timestamps.then(|| segments.iter().flat_map(|s| s.words.clone()).collect());
+    Outcome::Done {
+        transcript: format_segments(&segments),
         words,
-        filename: safe_filename(&title),
-    })
+        filename: safe_filename(title),
+        segments,
+    }
 }

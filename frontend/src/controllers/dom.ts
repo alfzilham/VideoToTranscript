@@ -66,3 +66,19 @@ export async function fillLanguages(select: HTMLSelectElement, read: () => Promi
   const codes = await read().catch(() => ["en"]);
   select.append(...codes.map((code) => h("option", { value: code }, label(code))));
 }
+
+/** A row of a history or queue list with its actions. */
+export function listRow(title: string, detail: string, actions: (Node | null)[]): HTMLLIElement {
+  return h(
+    "li",
+    {},
+    h("div", { class: "history-item-main" }, h("strong", {}, title), h("span", {}, detail)),
+    h("div", { class: "history-actions" }, ...actions.filter((a): a is Node => a !== null)),
+  );
+}
+
+export function textButton(text: string, run: () => void): HTMLButtonElement {
+  const button = h("button", { class: "text-action", type: "button" }, text);
+  button.addEventListener("click", run);
+  return button;
+}

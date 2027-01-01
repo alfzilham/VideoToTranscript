@@ -11,7 +11,10 @@ use common::temp_dir;
 use vtt_backend::{
     config::Config,
     services::{
-        downloader::{jobs::DownloadManager, DownloadError, Downloader, Plan, Report, Source},
+        downloader::{
+            jobs::{DeleteError, DownloadManager},
+            DownloadError, Downloader, Plan, Report, Source,
+        },
         engine::CancelToken,
     },
 };
@@ -160,4 +163,35 @@ fn a_restart_marks_unfinished_jobs_interrupted() {
     assert_eq!(job["status"], "interrupted");
     assert_eq!(job["error_code"], "BACKEND_RESTARTED");
     assert!(first.cancel(&id));
+}
+
+#[test]
+fn deletes_finished_downloads_only_and_cleans_interrupted_ones() {
+    let (manager, config) = manager(Script::Copy);
+    let done = manager.start(source(), "original");
+    wait_status(&manager, &done, "done");
+    let folder = manager.library().directory(&done).unwrap();
+    assert_eq!(manager.purge_older_than(Duration::from_secs(3600)), 0);
+    assert!(folder.is_dir());
+    assert_eq!(manager.delete(&done), Ok(()));
+    assert!(!folder.exists());
+    assert!(manager.get(&done).is_none());
+    assert!(!config
+        .download_dir
+        .join(".jobs")
+        .join(format!("{done}.json"))
+        .exists());
+    assert_eq!(manager.delete(&done), Err(DeleteError::Unknown));
+    assert_eq!(manager.delete("../x"), Err(DeleteError::Unknown));
+
+    let (first, config) = crate::manager(Script::Hang);
+    let running = first.start(source(), "original");
+    wait_status(&first, &running, "downloading");
+    assert_eq!(first.delete(&running), Err(DeleteError::Busy));
+    let partial = first.library().directory(&running).unwrap();
+    // A restart: the half-downloaded folder goes, the record says what happened.
+    let second = DownloadManager::new(&config, Arc::new(Fake(Script::Hang, "x".into())));
+    assert!(!partial.exists());
+    assert_eq!(second.get(&running).unwrap()["status"], "interrupted");
+    first.cancel(&running);
 }
