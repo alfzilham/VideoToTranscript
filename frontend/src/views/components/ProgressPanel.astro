@@ -1,0 +1,17 @@
+---
+interface Props {
+  label: string;
+}
+const { label } = Astro.props;
+---
+
+<section class="panel progress-panel" id="progress-panel" aria-label={label} aria-live="polite" hidden>
+  <div class="progress-topline">
+    <span class="progress-label" id="progress-label"></span>
+    <span class="progress-value" id="progress-value">0%</span>
+  </div>
+  <div class="progress-track" id="progress-track" role="progressbar" aria-label={label} aria-valuemin="0" aria-valuemax="100">
+    <div class="progress-fill" id="progress-fill"></div>
+  </div>
+  <slot />
+</section>

@@ -1,0 +1,111 @@
+---
+import ErrorBox from "../views/components/ErrorBox.astro";
+import PageHeader from "../views/components/PageHeader.astro";
+import ProgressPanel from "../views/components/ProgressPanel.astro";
+import Base from "../views/layouts/Base.astro";
+---
+
+<Base title="Video Downloader · Video to Transcript">
+  <PageHeader
+    eyebrow="LOCAL WORKSPACE / NATIVE QUALITY DOWNLOAD"
+    title="Video Downloader"
+    intro="Unduh video dengan kualitas sumber tertinggi tanpa kompresi yang tidak diperlukan."
+    meta={["Local Processing", "Original Quality"]}
+  />
+
+  <section class="panel" aria-labelledby="source-heading">
+    <h2 id="source-heading" class="section-title">Sumber video</h2>
+    <p class="section-note">Masukkan URL file video langsung atau sumber yang telah dikenali.</p>
+    <form id="source-form">
+      <div class="field downloader-url-field">
+        <label for="download-url">URL video</label>
+        <input id="download-url" type="url" required maxlength="4096" placeholder="https://example.com/video.mp4" aria-describedby="source-helper" />
+        <span id="source-helper" class="helper">File langsung dapat diperiksa. Provider lain hanya tersedia jika alur resmi dan terotorisasi telah dikonfigurasi.</span>
+      </div>
+      <button class="primary-button downloader-submit" type="submit" id="inspect" disabled>Periksa Video</button>
+    </form>
+  </section>
+
+  <section class="panel" id="inspection-panel" aria-labelledby="inspection-heading" hidden>
+    <div class="result-heading-row">
+      <div>
+        <h2 id="inspection-heading" class="section-title">Informasi sumber</h2>
+        <p class="section-note" id="platform"></p>
+      </div>
+      <span class="result-tag" id="source-title"></span>
+    </div>
+    <img class="source-thumbnail" id="thumbnail" alt="Thumbnail sumber video" hidden />
+    <div class="source-facts"><span id="duration"></span></div>
+    <fieldset class="format-options" id="format-options">
+      <legend>Kualitas yang tersedia</legend>
+      <div class="format-options" id="format-list"></div>
+      <p class="helper format-ranking-note" id="ranking-note"></p>
+    </fieldset>
+    <p class="helper source-message" id="source-message" hidden></p>
+    <button class="primary-button" type="button" id="start-download">Download Video</button>
+  </section>
+
+  <ProgressPanel label="Progres unduhan">
+    <p class="helper" id="progress-detail"></p>
+    <button type="button" class="secondary-button cancel-button" id="cancel">Batalkan unduhan</button>
+  </ProgressPanel>
+  <ErrorBox />
+
+  <section class="panel result-panel" id="download-result" aria-labelledby="download-result-heading" hidden>
+    <h2 id="download-result-heading" class="section-title">Hasil unduhan</h2>
+    <p class="section-note">Validasi teknis berhasil. Ini tidak menilai ketajaman atau kualitas visual perseptual.</p>
+    <video class="download-preview" id="preview" controls preload="metadata">Browser ini tidak mendukung codec file. File asli tetap tersedia untuk diunduh.</video>
+    <dl class="quality-grid" id="quality"></dl>
+    <div class="result-actions">
+      <a class="primary-button action-link" id="file-link">Download Video</a>
+      <button type="button" class="secondary-button" id="download-metadata">Download Metadata</button>
+      <button type="button" class="secondary-button" id="send-to-transcript">Send to Transcript</button>
+      <button type="button" class="secondary-button" id="another">Download Another Video</button>
+    </div>
+    <p class="helper">Jika codec tidak kompatibel dengan browser, gunakan file asli melalui tombol Download Video.</p>
+  </section>
+
+  <section class="empty-result" id="empty-result" aria-label="Belum ada hasil download" hidden>
+    <span class="empty-symbol" aria-hidden="true">[ VIDEO ]</span>
+    <p>Informasi dan hasil download akan muncul di sini.</p>
+  </section>
+
+  <section class="panel history-panel" aria-labelledby="history-heading">
+    <div class="result-heading-row">
+      <div>
+        <h2 id="history-heading" class="section-title">Riwayat download</h2>
+        <p class="section-note">Hasil tersimpan lokal dan bertahan setelah backend dimulai ulang.</p>
+      </div>
+      <button type="button" class="secondary-button history-refresh" id="refresh-history">Perbarui</button>
+    </div>
+    <p class="helper history-empty" id="history-empty">Belum ada download yang selesai.</p>
+    <ul class="history-list" id="history-list"></ul>
+  </section>
+
+  <section class="panel transcript-send-panel" aria-label="Pengaturan transkripsi">
+    <div class="field">
+      <label for="transcript-model">Model Whisper untuk Send to Transcript</label>
+      <select id="transcript-model"><option value="small">small</option><option value="medium">medium</option></select>
+    </div>
+    <div class="field">
+      <label for="transcript-language">Bahasa transkripsi</label>
+      <select id="transcript-language"><option value="auto">Auto Detect (default)</option></select>
+    </div>
+    <div class="field">
+      <label><input type="checkbox" id="transcript-words" /> Word-level timestamps</label>
+      <span class="helper">Simpan waktu tiap kata untuk JSON export.</span>
+    </div>
+    <div class="field">
+      <label for="send-clip-start">Rentang klip lokal (detik, opsional)</label>
+      <div class="range-fields">
+        <input id="send-clip-start" type="number" min="0" step="0.1" placeholder="Mulai" />
+        <input id="send-clip-end" aria-label="Waktu akhir klip dalam detik" type="number" min="0.1" step="0.1" placeholder="Akhir" />
+      </div>
+      <span class="helper">Memproses rentang sumber tersimpan tanpa unduh ulang.</span>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import "../controllers/downloader.ts";
+</script>

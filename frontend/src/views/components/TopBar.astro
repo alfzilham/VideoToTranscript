@@ -1,0 +1,18 @@
+---
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const links = [
+  { href: "/", label: "Transkrip", current: path === "/" },
+  { href: "/downloader", label: "Video Downloader", current: path.startsWith("/downloader") },
+];
+---
+
+<nav class="topbar" aria-label="Navigasi utama">
+  <a class="topbar-brand" href="/" aria-label="Video to Transcript, halaman utama">
+    <img src="/logo.webp" alt="" width="36" height="36" />
+  </a>
+  <div class="topbar-links">
+    {links.map((link) => (
+      <a href={link.href} class:list={["topbar-link", link.current && "topbar-link-active"]} aria-current={link.current ? "page" : undefined}>{link.label}</a>
+    ))}
+  </div>
+</nav>

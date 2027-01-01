@@ -1,0 +1,16 @@
+---
+interface Props {
+  eyebrow: string;
+  title: string;
+  intro: string;
+  meta: [string, string];
+}
+const { eyebrow, title, intro, meta } = Astro.props;
+---
+
+<header class="app-header">
+  <span class="app-eyebrow">{eyebrow}</span>
+  <div class="app-brand"><h1>{title}<span class="title-dot">.</span></h1></div>
+  <p class="app-intro">{intro}</p>
+  <div class="app-meta"><span class="meta-indicator"></span> {meta[0]} <span class="meta-divider">/</span> {meta[1]}</div>
+</header>

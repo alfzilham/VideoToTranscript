@@ -1,0 +1,44 @@
+---
+import ErrorBox from "../views/components/ErrorBox.astro";
+import PageHeader from "../views/components/PageHeader.astro";
+import ProgressPanel from "../views/components/ProgressPanel.astro";
+import SourceForm from "../views/components/SourceForm.astro";
+import Base from "../views/layouts/Base.astro";
+---
+
+<Base title="Video to Transcript">
+  <PageHeader
+    eyebrow="LOCAL WORKSPACE / SPEECH-TO-TEXT"
+    title="Video to Transcript"
+    intro="Ubah video menjadi teks bertimestamp, langsung siap digunakan sebagai konteks percakapan AI."
+    meta={["100% diproses di perangkat Anda", "CPU / GPU"]}
+  />
+  <SourceForm />
+  <ProgressPanel label="Status pemrosesan">
+    <p class="helper">Persentase adalah perkiraan per tahap. Transkripsi video panjang dapat memerlukan waktu cukup lama.</p>
+  </ProgressPanel>
+  <ErrorBox />
+  <section class="panel result-panel" id="result-panel" aria-labelledby="result-heading" hidden>
+    <div class="result-heading-row">
+      <div>
+        <h2 id="result-heading" class="section-title">Hasil transcript</h2>
+        <p class="section-note">Format timestamp siap ditempel sebagai konteks AI.</p>
+      </div>
+      <span class="result-tag">.txt</span>
+    </div>
+    <pre class="transcript-output" id="transcript" tabindex="0" aria-label="Teks transcript"></pre>
+    <div class="result-actions">
+      <button type="button" class="primary-button" id="copy">Copy to Clipboard</button>
+      <button type="button" class="secondary-button" id="download-text">Download as .txt</button>
+      <button type="button" class="secondary-button" id="download-words" hidden>Download word JSON</button>
+    </div>
+  </section>
+  <section class="empty-result" id="empty-result" aria-label="Hasil transcript belum tersedia" hidden>
+    <span class="empty-symbol" aria-hidden="true">[ 00:00:00 ]</span>
+    <p>Transcript Anda akan muncul di sini setelah video diproses.</p>
+  </section>
+</Base>
+
+<script>
+  import "../controllers/transcribe.ts";
+</script>
